@@ -2260,7 +2260,7 @@ function renderAnalysisView(ticker, yahoo, m){
             <div class="metric"><div class="m-l">Expected R</div><div class="m-v mono">${plan.rr !== null ? `${num(plan.rr)}R` : 'N/A'}</div></div>
             ${plan.atr ? `<div class="metric"><div class="m-l">ATR (14D)</div><div class="m-v mono">${num(plan.atr)}</div></div>` : ''}
           </div>
-          <div class="rr-note">${planProfile === 'conservative' ? 'Conservative profile: wider stop and closer target.' : 'Aggressive profile: tighter stop and wider target.'} Validate against structure before execution.</div>
+          <div class="rr-note">ATR plan: Entry at current price, stop at 1.5× ATR below entry, target at 3× ATR above entry (1:2 R:R). Validate against structure before execution.</div>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn" id="btnApplyPlan" ${canApplyPlan ? '' : 'disabled'}>Apply To Risk/Reward Calculator</button>
           </div>
