@@ -286,6 +286,28 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
 .rule-tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .rule-tag.critical{color:var(--down)}
 .qual-snap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qual-snap .metric{position:relative;overflow:hidden;padding:9px 11px}
+.qual-snap .metric::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--line)}
+.qual-snap .metric.qual-status::before{background:var(--dim)}
+.qual-snap .metric.qual-status.good::before,
+.qual-snap .metric.qual-status.q::before{background:var(--up)}
+.qual-snap .metric.qual-status.warn::before,
+.qual-snap .metric.qual-status.p::before{background:var(--warn)}
+.qual-snap .metric.qual-status.bad::before,
+.qual-snap .metric.qual-status.r::before{background:var(--down)}
+.qual-snap .m-v{font-size:15px}
+.snap-good{color:var(--up)}
+.snap-warn{color:var(--warn)}
+.snap-bad{color:var(--down)}
+.qual-snap .m-v.snap-good{color:var(--up)}
+.qual-snap .m-v.snap-warn{color:var(--warn)}
+.qual-snap .m-v.snap-bad{color:var(--down)}
+.qual-snap .m-v.snap-neutral{color:var(--dim)}
+.qual-snap .metric.snap-good{border-color:var(--up-line);background:linear-gradient(135deg,var(--up-bg),var(--bg1) 55%)}
+.qual-snap .metric.snap-warn{border-color:var(--warn-line);background:linear-gradient(135deg,var(--warn-bg),var(--bg1) 55%)}
+.qual-snap .metric.snap-bad{border-color:var(--down-line);background:linear-gradient(135deg,var(--down-bg),var(--bg1) 55%)}
+.qual-snap .metric.snap-pass::before{background:var(--up)}
+.qual-snap .metric.snap-blocked::before{background:var(--down)}
 .qual-note{margin-top:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg1);font-size:12px;color:var(--dim)}
 .qual-note.bad{border-left:3px solid var(--down-line)}
 .qual-note.good{border-left:3px solid var(--up-line)}
@@ -1615,6 +1637,15 @@ function renderQualificationSnapshot(ticker, yahoo, gate, relGrade){
   const checks = yahoo.checks || {};
   const failedRules = RULES.filter(rule => checks[rule.id] === false);
   const failedGateChecks = gate ? gate.checks.filter(c => !c.pass) : [];
+  const passCount = yahoo.passCount || 0;
+  const rulesAllPassing = passCount === RULES.length;
+  const rulesPassingClass = rulesAllPassing ? 'snap-good' : (passCount > 0 ? 'snap-warn' : 'snap-bad');
+  const failedRulesClass = failedRules.length === 0 ? 'snap-good' : 'snap-bad';
+  const statusClass = ticker.status === 'q' ? 'q good' : (ticker.status === 'r' ? 'r bad' : 'p warn');
+  const statusValueClass = ticker.status === 'q' ? 'snap-good' : (ticker.status === 'r' ? 'snap-bad' : 'snap-warn');
+  const gateClass = gate.allowed ? 'snap-good snap-pass' : 'snap-bad snap-blocked';
+  const gateValueClass = gate.allowed ? 'snap-good' : 'snap-bad';
+  const reliabilityClass = relGrade.score >= 70 ? 'snap-good' : (relGrade.score >= 45 ? 'snap-warn' : 'snap-bad');
   const blockerRules = failedRules.filter(rule => ['marketStructureUp', 'notVolatileDrop', 'liquid'].includes(rule.id));
   const blockerParts = [
     ...blockerRules.map(r => r.label),
@@ -1627,12 +1658,12 @@ function renderQualificationSnapshot(ticker, yahoo, gate, relGrade){
   return `
     ${yahoo.dataIntegrityWarning ? `<div class="qual-note bad" style="border-left-color:var(--warn);color:var(--warn)">⚠ DATA INTEGRITY WARNING: ${esc(yahoo.dataIntegrityWarning)}</div>` : ''}
     <div class="qual-snap">
-      <div class="metric"><div class="m-l">Qualification</div><div class="m-v">${esc(STATUS_LABEL[ticker.status])}</div></div>
-      <div class="metric"><div class="m-l">Rules Passing</div><div class="m-v mono">${esc(String(yahoo.passCount || 0))}/${esc(String(RULES.length))}</div></div>
-      <div class="metric"><div class="m-l">Failed Rules</div><div class="m-v mono">${esc(String(failedRules.length))}</div></div>
-      <div class="metric"><div class="m-l">Risk Gate</div><div class="m-v">${gate.allowed ? 'Allowed' : 'Blocked'}</div></div>
+      <div class="metric qual-status ${statusClass} ${ticker.status === 'q' ? 'snap-good' : (ticker.status === 'r' ? 'snap-bad' : 'snap-warn')}"><div class="m-l">Qualification</div><div class="m-v ${statusValueClass}">${esc(STATUS_LABEL[ticker.status])}</div></div>
+      <div class="metric ${rulesPassingClass}"><div class="m-l">Rules Passing</div><div class="m-v mono ${rulesPassingClass}">${esc(String(passCount))}/${esc(String(RULES.length))}</div></div>
+      <div class="metric ${failedRulesClass}"><div class="m-l">Failed Rules</div><div class="m-v mono ${failedRulesClass}">${esc(String(failedRules.length))}</div></div>
+      <div class="metric ${gateClass}"><div class="m-l">Risk Gate</div><div class="m-v ${gateValueClass}">${gate.allowed ? 'Allowed' : 'Blocked'}</div></div>
     </div>
-    <div class="qual-note ${blockerParts.length ? 'bad' : 'good'}">${esc(blockerText)} Reliability: ${esc(relGrade.label)} ${esc(String(relGrade.score))}.</div>
+    <div class="qual-note ${blockerParts.length ? 'bad' : 'good'}">${esc(blockerText)} Reliability: <strong class="${reliabilityClass}">${esc(relGrade.label)} ${esc(String(relGrade.score))}</strong>.</div>
   `;
 }
 
