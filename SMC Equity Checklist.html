@@ -925,6 +925,25 @@ function round2(v){
   return Math.round(v * 100) / 100;
 }
 
+function buildAtrPlan(metrics){
+  const price = Number(metrics?.price);
+  const atr = Number(metrics?.atr14);
+  if(!Number.isFinite(price) || price <= 0 || !Number.isFinite(atr) || atr <= 0) return null;
+
+  const entry = round2(price);
+  const stop = round2(entry - (atr * 1.5));
+  const target = round2(entry + (atr * 3));
+  if(stop >= entry || target <= entry) return null;
+
+  return {
+    entry,
+    stop,
+    target,
+    atr: round2(atr),
+    rr: round2((target - entry) / (entry - stop))
+  };
+}
+
 function buildQualifiedPlan(metrics, profile = 'conservative'){
   const price = Number(metrics.price);
   const support = Number(metrics.support20);
@@ -933,6 +952,16 @@ function buildQualifiedPlan(metrics, profile = 'conservative'){
 
   if(![price, support, resistance, range].every(v => Number.isFinite(v)) || range <= 0){
     return null;
+  }
+
+  const atrPlan = buildAtrPlan(metrics);
+  if(atrPlan){
+    return {
+      profile,
+      ...atrPlan,
+      support: round2(support),
+      resistance: round2(resistance)
+    };
   }
 
   const cfg = profile === 'aggressive'
@@ -1214,6 +1243,8 @@ async function analyzeTicker(ticker){
   const meta = root.meta || {};
   const closes = root?.indicators?.quote?.[0]?.close || [];
   const volumes = root?.indicators?.quote?.[0]?.volume || [];
+  const highs = root?.indicators?.quote?.[0]?.high || [];
+  const lows = root?.indicators?.quote?.[0]?.low || [];
   const cleanCloses = closes.filter(v => typeof v === 'number' && Number.isFinite(v));
   const cleanVolumes = volumes.filter(v => typeof v === 'number' && Number.isFinite(v));
   if(cleanCloses.length < 30 || cleanVolumes.length < 10){
@@ -1233,6 +1264,19 @@ async function analyzeTicker(ticker){
   const recentWindow = cleanCloses.slice(Math.max(0, cleanCloses.length - 20));
   const support20 = Number(Math.min(...recentWindow));
   const resistance20 = Number(Math.max(...recentWindow));
+  const atrValues = [];
+  for(let i = 1; i < cleanCloses.length; i++){
+    const high = Number(highs[i]);
+    const low = Number(lows[i]);
+    const previousClose = Number(cleanCloses[i - 1]);
+    if(![high, low, previousClose].every(v => Number.isFinite(v) && v >= 0)) continue;
+    atrValues.push(Math.max(high - low, Math.abs(high - previousClose), Math.abs(low - previousClose)));
+  }
+  const atr14 = atrValues.length
+    ? Number(avgLast(atrValues, 14))
+    : (cleanCloses.length > 14
+      ? Number(avgLast(cleanCloses.slice(1).map((close, i) => Math.abs(close - cleanCloses[i])), 14))
+      : NaN);
 
   const dayChangePct = prevClose ? ((price - prevClose) / prevClose) * 100 : 0;
   const monthAnchor = cleanCloses.length >= 22 ? cleanCloses[cleanCloses.length - 22] : cleanCloses[0];
@@ -1248,6 +1292,7 @@ async function analyzeTicker(ticker){
     volume,
     avgVolume20,
     avgVolume3m,
+    atr14,
     dayChangePct,
     monthReturnPct
   };
@@ -2213,6 +2258,7 @@ function renderAnalysisView(ticker, yahoo, m){
             <div class="metric"><div class="m-l">Support (20D)</div><div class="m-v mono">${num(plan.support)}</div></div>
             <div class="metric"><div class="m-l">Resistance (20D)</div><div class="m-v mono">${num(plan.resistance)}</div></div>
             <div class="metric"><div class="m-l">Expected R</div><div class="m-v mono">${plan.rr !== null ? `${num(plan.rr)}R` : 'N/A'}</div></div>
+            ${plan.atr ? `<div class="metric"><div class="m-l">ATR (14D)</div><div class="m-v mono">${num(plan.atr)}</div></div>` : ''}
           </div>
           <div class="rr-note">${planProfile === 'conservative' ? 'Conservative profile: wider stop and closer target.' : 'Aggressive profile: tighter stop and wider target.'} Validate against structure before execution.</div>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
@@ -2259,10 +2305,15 @@ function renderAnalysisView(ticker, yahoo, m){
 function renderRiskRewardView(ticker){
   const rr = ensureRiskPlan(ticker);
   const calc = computeRiskReward(rr);
+  const atrPlan = buildAtrPlan(ticker.yahoo?.metrics);
   return `
     <section class="panel">
       <div class="panel-h"><h2>Risk/Reward Calculator</h2><span class="hint">Long setup position sizing</span></div>
       <div class="panel-b">
+        <div class="rr-note" style="margin:0 0 10px">
+          <button type="button" class="btn btn-sm" id="btnApplyAtrPlan" ${atrPlan ? '' : 'disabled'}>Apply ATR Plan: Stop 1.5× ATR / Target 3× ATR (1:2)</button>
+          ${atrPlan ? `<span style="margin-left:8px">ATR ${esc(String(atrPlan.atr))} · Entry ${esc(String(atrPlan.entry))} · Stop ${esc(String(atrPlan.stop))} · Target ${esc(String(atrPlan.target))}</span>` : ''}
+        </div>
         <div class="rr-form">
           <div class="f-cell">
             <label class="f-l" for="rrAccount">Account Size</label>
@@ -2377,6 +2428,13 @@ function renderDetail(){
   const applyPlanBtn = $('btnApplyPlan');
   if(applyPlanBtn){
     applyPlanBtn.addEventListener('click', () => {
+      applyPlanToRiskCalculator();
+    });
+  }
+
+  const applyAtrPlanBtn = $('btnApplyAtrPlan');
+  if(applyAtrPlanBtn){
+    applyAtrPlanBtn.addEventListener('click', () => {
       applyPlanToRiskCalculator();
     });
   }
@@ -2535,20 +2593,20 @@ async function analyzeOneSelected(){
 function applyPlanToRiskCalculator(){
   const ticker = state.watchlist.find(t => t.symbol === state.selected);
   if(!ticker) return;
-  const plan = getSelectedPlan(ticker);
-  if(ticker.status !== 'q' || !plan){
-    showToast('Plan is available only for qualified tickers');
+  const atrPlan = buildAtrPlan(ticker.yahoo?.metrics);
+  if(!atrPlan){
+    showToast('Run Yahoo analysis to generate an ATR-based plan');
     return;
   }
 
   const rr = ensureRiskPlan(ticker);
-  rr.entry = String(plan.entry);
-  rr.stop = String(plan.stop);
-  rr.target = String(plan.target);
+  rr.entry = String(atrPlan.entry);
+  rr.stop = String(atrPlan.stop);
+  rr.target = String(atrPlan.target);
   state.detailTab = 'risk';
   renderDetail();
   updateRiskRewardPreview();
-  showToast('Planned levels applied to calculator');
+  showToast(`ATR plan applied: 1.5× ATR stop / 3× ATR target (1:2)`);
 }
 
 async function analyzeAllTickers(){
