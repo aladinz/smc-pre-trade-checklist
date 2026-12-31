@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMC Equity Checklist Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   1. THEME TOKENS
+   ========================================================================== */
+:root{
+  --sans:'IBM Plex Sans',system-ui,'Segoe UI',sans-serif;
+  --disp:'Barlow Condensed','Arial Narrow',var(--sans);
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Consolas,monospace;
+
+  --bg0:#0a0d12; --bg1:#0e131b; --panel:#121826; --panel2:#171f30;
+  --line:#26314a; --line-soft:#1b2436;
+  --text:#e7ecf5; --dim:#98a4ba; --faint:#5e6c86;
+  --brand:#f0b452; --brand-ink:#1c1405; --focus:#6fb7ff;
+  --up:#3ecf8e; --down:#f16a6a; --warn:#e8b04b; --info:#5cc3f5;
+  --up-bg:rgba(62,207,142,.12);  --down-bg:rgba(241,106,106,.12);
+  --warn-bg:rgba(232,176,75,.13); --info-bg:rgba(92,195,245,.12);
+  --up-line:rgba(62,207,142,.38); --down-line:rgba(241,106,106,.38);
+  --warn-line:rgba(232,176,75,.40); --info-line:rgba(92,195,245,.38);
+  --checkc:#0b1f16;
+  --gridln:rgba(255,255,255,.016); --glow:rgba(240,180,82,.05);
+  --shadow:0 6px 18px rgba(0,0,0,.30);
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg0:#eef1f6; --bg1:#f7f9fc; --panel:#ffffff; --panel2:#f1f4fa;
+  --line:#cfd8e6; --line-soft:#e2e8f2;
+  --text:#1a2434; --dim:#4d5b74; --faint:#8592a8;
+  --brand:#9a6b12; --brand-ink:#ffffff; --focus:#1f6fd6;
+  --up:#178a52; --down:#c23d44; --warn:#9c6d10; --info:#1779b8;
+  --up-bg:rgba(23,138,82,.10);  --down-bg:rgba(194,61,68,.09);
+  --warn-bg:rgba(156,109,16,.10); --info-bg:rgba(23,121,184,.10);
+  --up-line:rgba(23,138,82,.38); --down-line:rgba(194,61,68,.38);
+  --warn-line:rgba(156,109,16,.38); --info-line:rgba(23,121,184,.38);
+  --checkc:#ffffff;
+  --gridln:rgba(20,30,50,.035); --glow:rgba(154,107,18,.06);
+  --shadow:0 6px 18px rgba(30,40,60,.08);
+  color-scheme:light;
+}
+
+/* ==========================================================================
+   2. BASE
+   ========================================================================== */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font:13px/1.45 var(--sans); color:var(--text); background:var(--bg0);
+  -webkit-font-smoothing:antialiased;
+}
+/* layered workstation backdrop: faint grid + warm top glow */
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(1100px 480px at 72% -12%, var(--glow), transparent 62%),
+    repeating-linear-gradient(0deg, transparent 0 23px, var(--gridln) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, var(--gridln) 23px 24px);
+}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tx-up{color:var(--up)} .tx-warn{color:var(--warn)} .tx-bad{color:var(--down)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+::selection{background:rgba(240,180,82,.28)}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px;border:2px solid var(--bg1)}
+*::-webkit-scrollbar-track{background:transparent}
+
+/* ==========================================================================
+   3. TOP BAR
+   ========================================================================== */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:58px;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:0 16px;background:var(--bg1);border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-logo{flex:none;width:30px;height:30px;display:grid;place-items:center;
+  background:var(--panel2);border:1px solid var(--line);border-radius:7px}
+.brand h1{font:700 19px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.brand-sub{font-size:10.5px;color:var(--faint);letter-spacing:.05em;margin-top:2px;text-transform:uppercase}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.date-chip{font-size:11.5px;color:var(--dim);padding:5px 9px;border:1px solid var(--line-soft);
+  border-radius:6px;background:var(--panel)}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 3px}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;
+  font:600 12px/1 var(--sans);letter-spacing:.03em;white-space:nowrap;
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .12s;
+}
+.btn:hover{background:var(--panel2);border-color:var(--faint);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn-primary:hover{background:var(--brand);filter:brightness(1.09)}
+.btn-sm{padding:4px 9px;font-size:11px}
+.icon-btn{
+  width:32px;height:32px;display:grid;place-items:center;background:var(--panel);
+  border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:.15s;
+}
+.icon-btn:hover{background:var(--panel2);border-color:var(--faint)}
+[data-theme="dark"] .ic-sun{display:none}
+[data-theme="light"] .ic-moon{display:none}
+
+/* ==========================================================================
+   4. SHELL / SIDEBAR / STATUS BAR
+   ========================================================================== */
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:298px minmax(0,1fr);
+  padding-top:58px;min-height:100vh}
+.sidebar{position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto;
+  background:var(--bg1);border-right:1px solid var(--line);padding:12px}
+.side-h{display:flex;align-items:baseline;gap:8px;padding:2px 2px 0}
+.side-h h2{font:600 15px var(--disp);letter-spacing:.09em;text-transform:uppercase}
+.count{margin-left:auto;font-size:11px;color:var(--faint)}
+.filters{display:flex;gap:5px;margin:10px 0 12px}
+.f-btn{flex:1;padding:4px 0;font:600 10.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;
+  color:var(--faint);background:transparent;border:1px solid var(--line);border-radius:5px;cursor:pointer;transition:.13s}
+.f-btn:hover{color:var(--dim);border-color:var(--faint)}
+.f-btn[aria-pressed="true"]{color:var(--brand);border-color:var(--brand);background:rgba(240,180,82,.08)}
+
+.t-card{
+  display:block;width:100%;text-align:left;background:var(--panel);
+  border:1px solid var(--line);border-left:3px solid transparent;border-radius:7px;
+  padding:9px 11px;cursor:pointer;margin-bottom:8px;transition:background .15s,transform .12s,border-color .15s;
+}
+.t-card:hover{background:var(--panel2);transform:translateX(2px)}
+.t-card.active{border-left-color:var(--brand);background:var(--panel2)}
+.tc-r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tc-sym{font:700 17px/1 var(--disp);letter-spacing:.06em}
+.tc-co{font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 7px}
+.tc-r2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tc-prog{display:flex;align-items:center;gap:6px;flex:1;max-width:132px}
+.tc-pct{font-size:10.5px;color:var(--dim)}
+.tc-upd{font-size:10px;color:var(--faint);margin-top:7px}
+.tc-actions{display:flex;justify-content:flex-end;margin-top:7px}
+
+.t-del{height:24px;padding:0 8px;border-radius:5px;background:transparent;border:1px solid var(--line-soft);
+  color:var(--faint);font:600 10px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:.15s}
+.t-del:hover{color:var(--down);border-color:var(--down-line);background:var(--down-bg)}
+
+.meter{height:5px;border-radius:3px;background:var(--line-soft);overflow:hidden;flex:1;min-width:20px}
+.meter i{display:block;height:100%;background:var(--info);border-radius:3px;transition:width .35s ease}
+.meter.md{height:8px;width:150px;flex:none;border-radius:4px}
+.meter i.mt-good{background:var(--up)} .meter i.mt-warn{background:var(--warn)} .meter i.mt-bad{background:var(--down)}
+
+.statusbar{
+  position:fixed;bottom:0;left:0;right:0;height:30px;z-index:50;
+  display:flex;align-items:center;gap:10px;padding:0 14px;
+  font-size:11px;color:var(--faint);background:var(--bg1);border-top:1px solid var(--line);
+}
+.statusbar .vsep{height:14px;margin:0}
+.sb-sym{font-weight:600;color:var(--text)}
+.sb-right{margin-left:auto}
+
+/* ==========================================================================
+   5. MAIN DETAIL / PANELS
+   ========================================================================== */
+.detail{padding:14px 16px 58px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.detail>*{animation:rise .28s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.detail-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.detail-tab{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  color:var(--dim);font:600 11px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:.15s}
+.detail-tab:hover{border-color:var(--faint);color:var(--text)}
+.detail-tab[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.plan-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.panel-h{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line-soft)}
+.panel-h h2{font:600 15px var(--disp);letter-spacing:.09em;text-transform:uppercase;
+  display:flex;align-items:center;gap:8px}
+.panel-h h2::before{content:"";width:3px;height:13px;background:var(--brand);border-radius:1px;flex:none}
+.panel-b{padding:12px}
+.hint{font-size:11px;color:var(--faint);margin-left:auto;font-weight:400}
+
+/* ticker head strip */
+.t-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 15px;border-left:3px solid var(--brand)}
+.th-id{display:flex;align-items:center;gap:12px;min-width:0}
+.th-sym{font:700 30px/1 var(--disp);letter-spacing:.05em}
+.th-co{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.th-meta{font-size:10.5px;color:var(--faint);margin-top:2px}
+.th-badges{display:flex;gap:6px;flex-wrap:wrap}
+.th-score{margin-left:auto;display:flex;align-items:center;gap:10px}
+.th-score-n{font-size:17px;font-weight:600}
+.th-score-n small{color:var(--faint);font-size:11px;font-weight:400}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:4px;
+  font:600 10.5px/1.6 var(--sans);letter-spacing:.05em;text-transform:uppercase;
+  border:1px solid transparent;white-space:nowrap;transition:.15s}
+.chip i{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.chip.good,.chip.st-q{color:var(--up);background:var(--up-bg);border-color:var(--up-line)}
+.chip.warn,.chip.st-p{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.chip.bad,.chip.st-r{color:var(--down);background:var(--down-bg);border-color:var(--down-line)}
+.chip.info{color:var(--info);background:var(--info-bg);border-color:var(--info-line)}
+.chip.neutral{color:var(--dim);background:var(--panel2);border-color:var(--line)}
+.chip.bias-bullish{color:var(--up);border-color:var(--up-line)}
+.chip.bias-neutral{color:var(--dim);border-color:var(--line)}
+.chip.bias-avoid{color:var(--down);border-color:var(--down-line)}
+.flags{display:flex;flex-wrap:wrap;gap:6px}
+.chip.critical{color:var(--down);background:var(--down-bg);border-color:var(--down-line)}
+
+/* form primitives */
+.f-cell{margin-bottom:9px;min-width:0}
+.f-l{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+input[type=text],input[type=number],select,textarea{
+  width:100%;background:var(--bg1);border:1px solid var(--line);color:var(--text);
+  border-radius:5px;padding:5px 8px;font:inherit;font-size:12.5px;min-width:0;transition:border-color .15s;
+}
+input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+input:hover,select:hover,textarea:hover{border-color:var(--faint)}
+textarea{resize:vertical;line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
+
+/* segmented controls */
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg1)}
+.seg-o{position:relative;flex:1;min-width:0}
+.seg-o input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg-o span{display:block;padding:5px 6px;font-size:11px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--faint);text-align:center;cursor:pointer;
+  border-right:1px solid var(--line-soft);transition:background .15s,color .15s;white-space:nowrap}
+.seg-o:last-child span{border-right:0}
+.seg-o:hover span{color:var(--dim)}
+.seg-o input:focus-visible+span{outline:2px solid var(--focus);outline-offset:-2px}
+.seg-bullish input:checked+span,.seg-take input:checked+span{background:var(--up-bg);color:var(--up)}
+.seg-neutral input:checked+span,.seg-watch input:checked+span{background:var(--warn-bg);color:var(--warn)}
+.seg-bearish input:checked+span,.seg-pass input:checked+span{background:var(--down-bg);color:var(--down)}
+
+/* ==========================================================================
+   6. STRUCTURE PANEL
+   ========================================================================== */
+.tf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tf-block{background:var(--bg1);border:1px solid var(--line-soft);border-radius:7px;padding:10px}
+.tf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.tf-top h3{font:600 14px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.signals{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line-soft)}
+
+/* ==========================================================================
+   7. CHECKLIST PANEL
+   ========================================================================== */
+.score-block{display:flex;align-items:center;gap:13px;flex-wrap:wrap;background:var(--bg1);
+  border:1px solid var(--line-soft);border-radius:7px;padding:10px 13px;margin-bottom:11px}
+.sb-num{font:600 27px/1 var(--mono);font-variant-numeric:tabular-nums}
+.sb-num span{font-size:12px;color:var(--faint);font-weight:400}
+.cl-group{margin-bottom:9px}
+.cl-g-h{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);
+  padding:0 9px 4px;border-bottom:1px solid var(--line-soft);margin-bottom:3px}
+.cl-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:9px;align-items:center;
+  padding:6px 9px;border:1px solid transparent;border-radius:6px;cursor:pointer;transition:background .12s,border-color .12s}
+.cl-row:hover{background:var(--panel2)}
+.cl-row:has(input:checked){background:var(--up-bg);border-color:var(--up-line)}
+.cl-label{font-size:12.5px}
+.cl-w{font-size:11px;color:var(--faint)}
+.cl-row:has(input:checked) .cl-w{color:var(--up)}
+.cbx{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;position:relative;
+  border:1.5px solid var(--faint);border-radius:4px;background:transparent;cursor:pointer;transition:.12s}
+.cbx:hover{border-color:var(--dim)}
+.cbx:checked{background:var(--up);border-color:var(--up)}
+.cbx:checked::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;
+  border:solid var(--checkc);border-width:0 2px 2px 0;transform:rotate(40deg)}
+.cbx:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* qualification rules presentation */
+.rule-list{display:grid;gap:8px}
+.rule-row{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:10px;align-items:center;
+  background:var(--bg1);border:1px solid var(--line-soft);border-radius:7px;padding:8px 10px}
+.rule-row.pass{border-left:3px solid var(--up-line)}
+.rule-row.fail{border-left:3px solid var(--down-line)}
+.rule-pill{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:0 8px;
+  border-radius:5px;font:600 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;border:1px solid transparent}
+.rule-pill.pass{color:var(--up);background:var(--up-bg);border-color:var(--up-line)}
+.rule-pill.fail{color:var(--down);background:var(--down-bg);border-color:var(--down-line)}
+.rule-main{display:grid;gap:2px}
+.rule-name{font-size:12.5px;line-height:1.3}
+.rule-sub{font-size:11px;line-height:1.35;color:var(--faint)}
+.rule-tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.rule-tag.critical{color:var(--down)}
+.qual-snap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qual-note{margin-top:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg1);font-size:12px;color:var(--dim)}
+.qual-note.bad{border-left:3px solid var(--down-line)}
+.qual-note.good{border-left:3px solid var(--up-line)}
+.scorecard-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.scorecard-note{margin-top:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg1);font-size:12px;color:var(--dim)}
+.scorecard-note.bad{border-left:3px solid var(--down-line)}
+.scorecard-note.good{border-left:3px solid var(--up-line)}
+.scorecard-list{display:grid;gap:6px}
+.scorecard-row{display:grid;grid-template-columns:78px minmax(0,1fr) 92px minmax(0,1.3fr);gap:8px;align-items:start;
+  border:1px solid var(--line-soft);border-radius:6px;background:var(--bg1);padding:8px 9px}
+.scorecard-row.pass{border-left:3px solid var(--up-line)}
+.scorecard-row.fail{border-left:3px solid var(--down-line)}
+.scorecard-impact{font:600 12px var(--mono);color:var(--dim);text-align:right}
+.scorecard-row.pass .scorecard-impact{color:var(--up)}
+.scorecard-row.fail .scorecard-impact{color:var(--down)}
+.scorecard-reason{font-size:11.5px;line-height:1.35;color:var(--faint)}
+.kpi-top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.kpi-note{margin-top:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg1);font-size:12px;color:var(--dim)}
+.kpi-grid{margin-top:10px;display:grid;gap:6px}
+.kpi-row{display:grid;grid-template-columns:minmax(0,1.1fr) 64px 64px 64px 92px 80px 80px;gap:8px;align-items:center;
+  border:1px solid var(--line-soft);border-radius:6px;background:var(--bg1);padding:7px 9px}
+.kpi-head{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);padding:0 9px}
+.kpi-setup{font-size:12px;font-weight:600}
+.kpi-val{font-size:11.5px;color:var(--dim);text-align:right}
+.kpi-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi-form .f-cell{margin-bottom:0}
+.kpi-form-note{margin-top:10px;font-size:11.5px;color:var(--faint)}
+
+/* ==========================================================================
+   8. TRADE PLAN
+   ========================================================================== */
+.tp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tp-grid .f-cell{margin-bottom:0}
+.rr-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:11px 0}
+.metric{background:var(--bg1);border:1px solid var(--line-soft);border-radius:6px;padding:7px 9px;
+  display:flex;flex-direction:column;gap:3px;min-width:0}
+.metric.wide{grid-column:1/-1}
+.m-l{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+.m-v{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr-form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.rr-note{font-size:11px;color:var(--faint);margin-top:10px}
+.insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.insight-card{background:var(--bg1);border:1px solid var(--line-soft);border-radius:7px;padding:10px}
+.insight-card h3{font:600 12px var(--disp);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+.insight-list{margin:0;padding-left:18px;display:grid;gap:6px}
+.insight-list li{font-size:12.5px;line-height:1.4}
+.insight-summary{font-size:12px;color:var(--dim);margin-top:6px}
+.insight-confidence{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.conf-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel2);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.conf-chip.high{color:var(--up);border-color:var(--up-line);background:var(--up-bg)}
+.conf-chip.med{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg)}
+.conf-chip.low{color:var(--down);border-color:var(--down-line);background:var(--down-bg)}
+.guardrail-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.guardrail-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel2);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase}
+.guardrail-chip.ok{color:var(--up);border-color:var(--up-line);background:var(--up-bg)}
+.guardrail-chip.warn{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg)}
+.guardrail-chip.block{color:var(--down);border-color:var(--down-line);background:var(--down-bg)}
+.insight-disclaimer{margin-top:8px;font-size:11.5px;color:var(--faint)}
+.insight-details{margin-top:12px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg1)}
+.insight-details summary{cursor:pointer;padding:9px 10px;font-size:12px;color:var(--dim);font-weight:600;user-select:none}
+.why-wrap{padding:0 10px 10px;display:grid;gap:6px}
+.why-row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:start;border:1px solid var(--line-soft);border-radius:6px;padding:7px 8px;background:var(--panel)}
+.why-row.pass{border-left:3px solid var(--up-line)}
+.why-row.fail{border-left:3px solid var(--down-line)}
+.why-tag{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.why-row.pass .why-tag{color:var(--up)}
+.why-row.fail .why-tag{color:var(--down)}
+.why-txt{font-size:12px;line-height:1.35}
+.rel-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rel-attempts{margin-top:10px;display:grid;gap:6px}
+.rel-row{display:grid;grid-template-columns:120px 78px 78px minmax(0,1fr);gap:8px;align-items:center;
+  border:1px solid var(--line-soft);border-radius:6px;background:var(--bg1);padding:6px 8px}
+.rel-badge{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;border-radius:5px;
+  font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:1px solid transparent}
+.rel-ok{color:var(--up);background:var(--up-bg);border-color:var(--up-line)}
+.rel-bad{color:var(--down);background:var(--down-bg);border-color:var(--down-line)}
+.rel-grade{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:999px;
+  border:1px solid transparent;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.rel-green{color:var(--up);background:var(--up-bg);border-color:var(--up-line)}
+.rel-yellow{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.rel-red{color:var(--down);background:var(--down-bg);border-color:var(--down-line)}
+.gate-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.gate-summary{font-size:12px;color:var(--dim)}
+.gate-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.gate-checks{margin-top:10px;display:grid;gap:6px}
+.gate-row{display:grid;grid-template-columns:78px minmax(0,1fr) 115px 115px;gap:8px;align-items:center;
+  border:1px solid var(--line-soft);border-radius:6px;background:var(--bg1);padding:6px 8px}
+.gate-row.pass{border-left:3px solid var(--up-line)}
+.gate-row.fail{border-left:3px solid var(--down-line)}
+.gate-label{font-size:12px}
+.gate-val{font-size:11px;color:var(--dim)}
+.gate-lim{font-size:11px;color:var(--faint)}
+
+/* ==========================================================================
+   9. ZONES PANEL
+   ========================================================================== */
+.conf-wrap{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:11px;margin-bottom:11px;border-bottom:1px dashed var(--line-soft)}
+.pill{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  border:1px solid var(--line);border-radius:99px;font-size:11.5px;color:var(--dim);
+  cursor:pointer;user-select:none;transition:.15s}
+.pill input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none;transition:.15s}
+.pill:hover{border-color:var(--faint)}
+.pill:has(input:checked){background:var(--up-bg);border-color:var(--up-line);color:var(--up)}
+.pill:has(input:checked) i{background:var(--up)}
+.pill:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+
+.z-scroll{overflow-x:auto}
+.z-head,.z-row{display:grid;grid-template-columns:150px 84px 84px 76px 62px 128px minmax(160px,1fr) 30px;
+  gap:6px;align-items:center;min-width:880px}
+.z-head{padding:0 6px 6px;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.z-row{padding:6px;border:1px solid var(--line-soft);border-left:3px solid var(--line);
+  border-radius:6px;margin-bottom:6px;background:var(--bg1);transition:opacity .15s,border-color .15s}
+.z-row:hover{border-color:var(--line)}
+.z-active{border-left-color:var(--info)}
+.z-tested{border-left-color:var(--faint)}
+.z-invalidated{border-left-color:var(--down);opacity:.55}
+.z-strong{background:var(--info-bg)}
+.z-strong select[data-bind$=".strength"]{color:var(--info);font-weight:600}
+.z-del{width:26px;height:26px;border-radius:5px;display:grid;place-items:center;background:transparent;
+  border:1px solid transparent;color:var(--faint);cursor:pointer;font-size:12px;transition:.13s}
+.z-del:hover{color:var(--down);border-color:var(--down-line);background:var(--down-bg)}
+.empty-sm{padding:14px;text-align:center;color:var(--faint);font-size:12px;border:1px dashed var(--line);border-radius:6px}
+
+/* ==========================================================================
+   10. JOURNAL
+   ========================================================================== */
+.jr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
+.shot input{position:absolute;width:1px;height:1px;opacity:0}
+.shot label{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;
+  border:1px dashed var(--line);border-radius:6px;padding:15px 10px;color:var(--faint);
+  font-size:11.5px;cursor:pointer;text-align:center;transition:.15s;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.shot label:hover{border-color:var(--dim);color:var(--dim)}
+.shot input:focus-visible+label{outline:2px solid var(--focus);outline-offset:2px}
+
+/* ==========================================================================
+   11. DIALOG / TOAST
+   ========================================================================== */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;
+  padding:0;min-width:340px;max-width:92vw;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(4,7,12,.62)}
+dialog h2{font:600 17px var(--disp);letter-spacing:.08em;text-transform:uppercase;
+  padding:12px 16px;border-bottom:1px solid var(--line-soft)}
+.dlg-b{padding:15px 16px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:13px}
+.toast{position:fixed;right:16px;bottom:42px;z-index:99;background:var(--panel2);
+  border:1px solid var(--line);border-left:3px solid var(--brand);color:var(--text);
+  font-size:12px;padding:9px 14px;border-radius:6px;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(6px);pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:none}
+
+/* ==========================================================================
+   12. RESPONSIVE
+   ========================================================================== */
+@media (max-width:1220px){
+  .duo{grid-template-columns:1fr}
+  .rr-grid{grid-template-columns:repeat(3,1fr)}
+  .rr-form{grid-template-columns:repeat(3,1fr)}
+  .insight-grid{grid-template-columns:1fr}
+  .rel-grid{grid-template-columns:repeat(2,1fr)}
+  .gate-metrics{grid-template-columns:repeat(2,1fr)}
+  .qual-snap{grid-template-columns:repeat(2,1fr)}
+  .scorecard-top{grid-template-columns:repeat(2,1fr)}
+  .kpi-top{grid-template-columns:repeat(3,1fr)}
+  .kpi-form{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:1080px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .watchlist{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .t-card{min-width:238px;flex:0 0 auto;margin-bottom:0}
+  .tf-grid{grid-template-columns:1fr}
+  .jr-grid{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .topbar{position:static;height:auto;flex-wrap:wrap;padding:9px 12px;row-gap:7px}
+  .shell{padding-top:0}
+  .tp-grid{grid-template-columns:1fr 1fr}
+  .rr-grid{grid-template-columns:repeat(2,1fr)}
+  .rr-form{grid-template-columns:1fr 1fr}
+  .th-score{margin-left:0}
+}
+@media (max-width:560px){
+  .rr-form{grid-template-columns:1fr}
+  .rel-grid{grid-template-columns:1fr}
+  .rel-row{grid-template-columns:1fr}
+  .gate-metrics{grid-template-columns:1fr}
+  .gate-row{grid-template-columns:1fr}
+  .scorecard-row{grid-template-columns:1fr}
+  .scorecard-impact{text-align:left}
+  .qual-snap{grid-template-columns:1fr}
+  .kpi-top{grid-template-columns:1fr}
+  .kpi-row{grid-template-columns:1fr}
+  .kpi-val{text-align:left}
+  .kpi-form{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================ TOP BAR ============================ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+        <line x1="3.5" y1="1" x2="3.5" y2="16" stroke="#3ecf8e" stroke-width="1.4"/>
+        <rect x="1.5" y="5" width="4" height="6.5" rx="0.8" fill="#3ecf8e"/>
+        <line x1="9" y1="2" x2="9" y2="15" stroke="#f16a6a" stroke-width="1.4"/>
+        <rect x="7" y="4" width="4" height="5" rx="0.8" fill="#f16a6a"/>
+        <line x1="14" y1="0.5" x2="14" y2="14.5" stroke="#f0b452" stroke-width="1.4"/>
+        <rect x="12" y="3" width="4" height="7" rx="0.8" fill="#f0b452"/>
+      </svg>
+    </span>
+    <div>
+      <h1>SMC Equity Checklist Dashboard</h1>
+      <p class="brand-sub">Long swing workflow&nbsp;&nbsp;|&nbsp;&nbsp;1–4 weeks</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="date-chip mono" id="dateNow">—</span>
+    <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle light / dark theme" aria-pressed="false" title="Toggle theme">
+      <svg class="ic-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <span class="vsep" aria-hidden="true"></span>
+    <button type="button" class="btn btn-primary" id="btnAdd">+ Add Ticker</button>
+    <button type="button" class="btn" id="btnAnalyzeAll">Analyze All</button>
+    <button type="button" class="btn" id="btnReset">Reset Demo Data</button>
+    <button type="button" class="btn" id="btnExport">Export JSON</button>
+  </div>
+</header>
+
+<!-- ============================ SHELL ============================ -->
+<div class="shell">
+  <aside class="sidebar" aria-label="Watchlist panel">
+    <div class="side-h"><h2>Watchlist</h2><span class="count mono" id="watchCount">0</span></div>
+    <div class="filters" role="group" aria-label="Filter watchlist by status">
+      <button type="button" class="f-btn" data-action="filter" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="f-btn" data-action="filter" data-filter="q" aria-pressed="false">Qual</button>
+      <button type="button" class="f-btn" data-action="filter" data-filter="p" aria-pressed="false">Pend</button>
+      <button type="button" class="f-btn" data-action="filter" data-filter="r" aria-pressed="false">Rej</button>
+    </div>
+    <div id="watchlist" class="watchlist"></div>
+  </aside>
+
+  <main id="detail" class="detail" aria-label="Ticker detail"></main>
+</div>
+
+<footer class="statusbar mono" id="statusbar" aria-live="polite"></footer>
+
+<!-- ============================ ADD TICKER DIALOG ============================ -->
+<dialog id="addTickerDialog" aria-labelledby="dlgTitle">
+  <h2 id="dlgTitle">Add ticker to watchlist</h2>
+  <form method="dialog" class="dlg-b">
+    <div class="f-cell">
+      <label class="f-l" for="newSymbol">Symbol</label>
+      <input id="newSymbol" maxlength="6" required placeholder="e.g. PLTR" style="text-transform:uppercase" autocomplete="off">
+    </div>
+    <div class="f-cell">
+      <label class="f-l" for="newCompany">Company (optional)</label>
+      <input id="newCompany" maxlength="60" placeholder="e.g. Palantir Technologies" autocomplete="off">
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn btn-primary" value="ok">Add Ticker</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const RISK_GATE_DEFAULTS = {
+  maxDailyLossPct: 2,
+  maxOpenRiskPct: 6,
+  maxPerTradeRiskPct: 1.5,
+  minLiquidityRatioPct: 70,
+  maxCorrelatedPositions: 3,
+  minReliabilityScore: 45
+};
+const RVOL_3M_MIN = RISK_GATE_DEFAULTS.minLiquidityRatioPct / 100;
+
+const state = {
+  theme: document.documentElement.getAttribute('data-theme') || 'dark',
+  filter: 'all',
+  selected: null,
+  watchlist: [],
+  analyzing: false,
+  detailTab: 'analysis',
+  reliability: {
+    lastSuccessAt: null,
+    lastSourceLabel: 'N/A',
+    lastSourceId: 'none',
+    lastError: ''
+  },
+  riskGate: { ...RISK_GATE_DEFAULTS }
+};
+const STORAGE_KEY = 'smc-equity-checklist.v1';
+
+const STATUS_LABEL = { q: 'Qualified', p: 'Pending', r: 'Rejected' };
+const STATUS_CLASS = { q: 'good', p: 'warn', r: 'bad' };
+
+const RULES = [
+  { id: 'marketStructureUp', label: 'Market structure trend is upward' },
+  { id: 'above50d', label: 'Price above 50-day average' },
+  { id: 'above200d', label: 'Price above 200-day average' },
+  { id: 'trendConfirmed', label: 'Trend confirmation (price > 20D > 50D)' },
+  { id: 'srValid', label: 'Support & resistance evaluation valid' },
+  { id: 'positive1m', label: 'Positive 1-month return' },
+  { id: 'liquid', label: `RVOL ≥ ${RVOL_3M_MIN} — current volume vs 3M avg` },
+  { id: 'volumeConfirmed', label: 'RVOL_20D ≥ 0.60 — move volume vs 20D avg' },
+  { id: 'notVolatileDrop', label: 'No severe daily drop (>-4%)' }
+];
+
+const $ = id => document.getElementById(id);
+const el = {
+  dateNow: $('dateNow'),
+  themeToggle: $('themeToggle'),
+  watchCount: $('watchCount'),
+  watchlist: $('watchlist'),
+  detail: $('detail'),
+  statusbar: $('statusbar'),
+  addDialog: $('addTickerDialog'),
+  newSymbol: $('newSymbol'),
+  newCompany: $('newCompany'),
+  toast: $('toast'),
+  btnAnalyzeAll: $('btnAnalyzeAll')
+};
+
+function esc(value){
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatDateTime(d){
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(d);
+}
+
+function num(v, digits = 2){
+  if(typeof v !== 'number' || Number.isNaN(v)) return 'N/A';
+  return v.toFixed(digits);
+}
+
+function pct(v){
+  if(typeof v !== 'number' || Number.isNaN(v)) return 'N/A';
+  const sign = v > 0 ? '+' : '';
+  return `${sign}${v.toFixed(2)}%`;
+}
+
+function tradeQualityBand(score){
+  if(typeof score !== 'number' || Number.isNaN(score)) return 'Unrated';
+  if(score >= 85) return 'Elite';
+  if(score >= 70) return 'Strong';
+  if(score >= 55) return 'Moderate';
+  return 'Weak';
+}
+
+function normalizeSymbol(raw){
+  return String(raw || '')
+    .toUpperCase()
+    .trim()
+    .replace(/^\$+/, '')
+    .replace(/[()\[\]{}]/g, '')
+    .replace(/\s+/g, '')
+    .replace(/[^A-Z0-9.\-^=]/g, '');
+}
+
+function money(v){
+  if(typeof v !== 'number' || Number.isNaN(v) || !Number.isFinite(v)) return 'N/A';
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(v);
+}
+
+function defaultRiskPlan(){
+  return {
+    accountSize: 10000,
+    riskPct: 1,
+    entry: '',
+    stop: '',
+    target: ''
+  };
+}
+
+function defaultKpiLog(){
+  return {
+    setupType: 'continuation',
+    outcome: 'open',
+    realizedR: '',
+    alertHitQuality: '',
+    reviewedAt: null
+  };
+}
+
+function normalizeKpiLog(raw){
+  const base = defaultKpiLog();
+  const source = raw || {};
+  const setupType = String(source.setupType || base.setupType);
+  const outcome = ['open', 'win', 'loss', 'breakeven'].includes(source.outcome) ? source.outcome : base.outcome;
+  const alertRaw = source.alertHitQuality;
+  const alertVal = alertRaw === '' || alertRaw === null || alertRaw === undefined ? NaN : Number(alertRaw);
+  return {
+    setupType,
+    outcome,
+    realizedR: source.realizedR === '' || source.realizedR === null || source.realizedR === undefined
+      ? ''
+      : String(source.realizedR),
+    alertHitQuality: Number.isFinite(alertVal) ? String(clamp(alertVal, 1, 5)) : '',
+    reviewedAt: Number.isFinite(Number(source.reviewedAt)) ? Number(source.reviewedAt) : null
+  };
+}
+
+function defaultLifecycle(){
+  return {
+    analyses: 0,
+    rejectedHits: 0,
+    qualifiedHits: 0,
+    rejectedToQualified: 0,
+    lastStatus: null,
+    lastAnalyzedAt: null
+  };
+}
+
+function normalizeLifecycle(raw){
+  const base = defaultLifecycle();
+  const source = raw || {};
+  const toInt = (v, fb) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : fb;
+  };
+  return {
+    analyses: toInt(source.analyses, base.analyses),
+    rejectedHits: toInt(source.rejectedHits, base.rejectedHits),
+    qualifiedHits: toInt(source.qualifiedHits, base.qualifiedHits),
+    rejectedToQualified: toInt(source.rejectedToQualified, base.rejectedToQualified),
+    lastStatus: ['q', 'p', 'r'].includes(source.lastStatus) ? source.lastStatus : null,
+    lastAnalyzedAt: Number.isFinite(Number(source.lastAnalyzedAt)) ? Number(source.lastAnalyzedAt) : null
+  };
+}
+
+function ensureKpiLog(ticker){
+  if(!ticker.kpi) ticker.kpi = defaultKpiLog();
+  return ticker.kpi;
+}
+
+function ensureLifecycle(ticker){
+  if(!ticker.lifecycle) ticker.lifecycle = defaultLifecycle();
+  return ticker.lifecycle;
+}
+
+function syncFilterButtons(){
+  document.querySelectorAll('.f-btn').forEach(btn => {
+    btn.setAttribute('aria-pressed', String((btn.dataset.filter || 'all') === state.filter));
+  });
+}
+
+function normalizeRiskGate(raw){
+  const source = raw || {};
+  const toNum = (value, fallback) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  return {
+    maxDailyLossPct: toNum(source.maxDailyLossPct, RISK_GATE_DEFAULTS.maxDailyLossPct),
+    maxOpenRiskPct: toNum(source.maxOpenRiskPct, RISK_GATE_DEFAULTS.maxOpenRiskPct),
+    maxPerTradeRiskPct: toNum(source.maxPerTradeRiskPct, RISK_GATE_DEFAULTS.maxPerTradeRiskPct),
+    minLiquidityRatioPct: toNum(source.minLiquidityRatioPct, RISK_GATE_DEFAULTS.minLiquidityRatioPct),
+    maxCorrelatedPositions: toNum(source.maxCorrelatedPositions, RISK_GATE_DEFAULTS.maxCorrelatedPositions),
+    minReliabilityScore: toNum(source.minReliabilityScore, RISK_GATE_DEFAULTS.minReliabilityScore)
+  };
+}
+
+function hydrateTicker(raw){
+  const symbol = normalizeSymbol(raw?.symbol || '');
+  if(!symbol) return null;
+  const ticker = {
+    symbol,
+    company: String(raw?.company || ''),
+    status: ['q', 'p', 'r'].includes(raw?.status) ? raw.status : 'p',
+    trend: String(raw?.trend || 'neutral'),
+    horizon: String(raw?.horizon || '2-3 weeks'),
+    notes: String(raw?.notes || ''),
+    updatedAt: Number.isFinite(Number(raw?.updatedAt)) ? Number(raw.updatedAt) : Date.now(),
+    yahoo: raw?.yahoo || null,
+    rr: { ...defaultRiskPlan(), ...(raw?.rr || {}) },
+    plan: raw?.plan || null,
+    planProfiles: raw?.planProfiles || null,
+    planProfile: raw?.planProfile === 'aggressive' ? 'aggressive' : 'conservative',
+    kpi: normalizeKpiLog(raw?.kpi),
+    lifecycle: normalizeLifecycle(raw?.lifecycle)
+  };
+
+  if(ticker.yahoo?.metrics){
+    applyDerivedAnalysisToTicker(ticker, ticker.yahoo.metrics, ticker.yahoo, false);
+  }
+
+  return ticker;
+}
+
+function saveAppState(){
+  try{
+    const payload = {
+      theme: state.theme,
+      filter: state.filter,
+      selected: state.selected,
+      detailTab: state.detailTab,
+      riskGate: state.riskGate,
+      watchlist: state.watchlist
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  }catch(_err){
+    // Ignore storage failures (private mode / quota / denied access).
+  }
+}
+
+function loadAppState(){
+  try{
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if(!raw) return false;
+    const parsed = JSON.parse(raw);
+    if(!parsed || !Array.isArray(parsed.watchlist)) return false;
+
+    state.theme = parsed.theme === 'light' ? 'light' : 'dark';
+    state.filter = ['all', 'q', 'p', 'r'].includes(parsed.filter) ? parsed.filter : 'all';
+    state.detailTab = parsed.detailTab === 'risk' ? 'risk' : 'analysis';
+    state.riskGate = normalizeRiskGate(parsed.riskGate);
+    state.watchlist = parsed.watchlist.map(hydrateTicker).filter(Boolean);
+    state.selected = state.watchlist.some(t => t.symbol === parsed.selected)
+      ? parsed.selected
+      : (state.watchlist[0]?.symbol || null);
+
+    return state.watchlist.length > 0;
+  }catch(_err){
+    return false;
+  }
+}
+
+function ensureRiskPlan(ticker){
+  if(!ticker.rr) ticker.rr = defaultRiskPlan();
+  return ticker.rr;
+}
+
+function computeRiskReward(rr){
+  const accountSize = Number(rr.accountSize);
+  const riskPct = Number(rr.riskPct);
+  const entry = Number(rr.entry);
+  const stop = Number(rr.stop);
+  const target = Number(rr.target);
+
+  if(![accountSize, riskPct, entry, stop, target].every(v => Number.isFinite(v) && v > 0)){
+    return { valid: false, message: 'Enter account size, risk %, entry, stop, and target.' };
+  }
+  if(stop >= entry){
+    return { valid: false, message: 'For long setups, stop must be below entry.' };
+  }
+  if(target <= entry){
+    return { valid: false, message: 'For long setups, target must be above entry.' };
+  }
+
+  const riskAmount = accountSize * (riskPct / 100);
+  const stopDistance = entry - stop;
+  const targetDistance = target - entry;
+  const shares = Math.floor(riskAmount / stopDistance);
+  if(shares < 1){
+    return { valid: false, message: 'Risk is too small for even 1 share at this stop distance.' };
+  }
+
+  const positionValue = shares * entry;
+  const capitalUsagePct = accountSize ? (positionValue / accountSize) * 100 : NaN;
+  const totalRisk = shares * stopDistance;
+  const totalReward = shares * targetDistance;
+  const rrMultiple = targetDistance / stopDistance;
+  return {
+    valid: true,
+    riskAmount,
+    stopDistance,
+    targetDistance,
+    shares,
+    positionValue,
+    capitalUsagePct,
+    totalRisk,
+    totalReward,
+    rrMultiple
+  };
+}
+
+function round2(v){
+  return Math.round(v * 100) / 100;
+}
+
+function buildQualifiedPlan(metrics, profile = 'conservative'){
+  const price = Number(metrics.price);
+  const support = Number(metrics.support20);
+  const resistance = Number(metrics.resistance20);
+  const range = resistance - support;
+
+  if(![price, support, resistance, range].every(v => Number.isFinite(v)) || range <= 0){
+    return null;
+  }
+
+  const cfg = profile === 'aggressive'
+    ? { entryPct: 0.45, stopMult: 0.992, targetMult: 1.005, fallbackStopMult: 0.99, fallbackTargetMult: 1.1 }
+    : { entryPct: 0.30, stopMult: 0.98, targetMult: 0.985, fallbackStopMult: 0.975, fallbackTargetMult: 1.05 };
+
+  // Conservative uses wider stop/closer target, aggressive uses tighter stop/further target.
+  const suggestedEntry = Math.min(price, support + (range * cfg.entryPct));
+  const suggestedStop = support * cfg.stopMult;
+  const suggestedTarget = resistance * cfg.targetMult;
+
+  let entry = round2(suggestedEntry);
+  let stop = round2(suggestedStop);
+  let target = round2(suggestedTarget);
+
+  // Guardrails to ensure valid long R:R geometry.
+  if(stop >= entry) stop = round2(entry * cfg.fallbackStopMult);
+  if(target <= entry) target = round2(entry * cfg.fallbackTargetMult);
+
+  const riskPerShare = entry - stop;
+  const rewardPerShare = target - entry;
+  const rr = riskPerShare > 0 ? rewardPerShare / riskPerShare : NaN;
+
+  return {
+    profile,
+    entry,
+    stop,
+    target,
+    support: round2(support),
+    resistance: round2(resistance),
+    rr: Number.isFinite(rr) ? round2(rr) : null
+  };
+}
+
+function buildPlanProfiles(metrics){
+  const conservative = buildQualifiedPlan(metrics, 'conservative');
+  const aggressive = buildQualifiedPlan(metrics, 'aggressive');
+  if(!conservative && !aggressive) return null;
+  return {
+    conservative: conservative || aggressive,
+    aggressive: aggressive || conservative
+  };
+}
+
+function getPlanProfile(ticker){
+  return ticker.planProfile === 'aggressive' ? 'aggressive' : 'conservative';
+}
+
+function getSelectedPlan(ticker){
+  const profiles = ticker.planProfiles;
+  if(!profiles) return null;
+  const profile = getPlanProfile(ticker);
+  return profiles[profile] || profiles.conservative || profiles.aggressive || null;
+}
+
+function updateRiskRewardPreview(){
+  const ticker = state.watchlist.find(t => t.symbol === state.selected);
+  if(!ticker) return;
+  const rr = ensureRiskPlan(ticker);
+  const calc = computeRiskReward(rr);
+
+  const setOut = (key, value) => {
+    const node = el.detail.querySelector(`[data-rr-out="${key}"]`);
+    if(node) node.textContent = value;
+  };
+
+  setOut('riskAmount', calc.valid ? money(calc.riskAmount) : 'N/A');
+  setOut('stopDistance', calc.valid ? num(calc.stopDistance) : 'N/A');
+  setOut('shares', calc.valid ? String(calc.shares) : 'N/A');
+  setOut('positionValue', calc.valid ? money(calc.positionValue) : 'N/A');
+  setOut('totalReward', calc.valid ? money(calc.totalReward) : 'N/A');
+  setOut('rrMultiple', calc.valid ? `${num(calc.rrMultiple)}R` : 'N/A');
+  setOut('capitalUsagePct', calc.valid ? pct(calc.capitalUsagePct) : 'N/A');
+  setOut('totalRisk', calc.valid ? money(calc.totalRisk) : 'N/A');
+
+  const note = el.detail.querySelector('[data-rr-out="note"]');
+  if(note){
+    note.textContent = calc.valid
+      ? 'Calculator updates instantly as you edit. Keep capital use and stop distance realistic for your swing plan.'
+      : calc.message;
+  }
+  saveAppState();
+}
+
+function showToast(msg){
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  window.clearTimeout(showToast._t);
+  showToast._t = window.setTimeout(() => el.toast.classList.remove('show'), 1800);
+}
+
+function setDate(){
+  el.dateNow.textContent = formatDateTime(new Date());
+}
+
+function applyTheme(theme){
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  el.themeToggle.setAttribute('aria-pressed', String(theme === 'light'));
+  saveAppState();
+}
+
+function filteredWatchlist(){
+  if(state.filter === 'all') return state.watchlist;
+  return state.watchlist.filter(t => t.status === state.filter);
+}
+
+function classifyFromMetrics(metrics){
+  const trend = metrics.price > metrics.sma50 && metrics.sma50 > metrics.sma200
+    ? 'bullish'
+    : (metrics.price < metrics.sma50 && metrics.sma50 < metrics.sma200 ? 'bearish' : 'neutral');
+
+  const checks = {
+    marketStructureUp: trend === 'bullish',
+    above50d: metrics.price > metrics.sma50,
+    above200d: metrics.price > metrics.sma200,
+    trendConfirmed: metrics.price > metrics.sma20 && metrics.sma20 > metrics.sma50,
+    srValid: metrics.price > (metrics.support20 * 1.02) && metrics.price <= (metrics.resistance20 * 1.02),
+    positive1m: metrics.monthReturnPct > 0,
+    liquid: metrics.volume >= (metrics.avgVolume3m * RVOL_3M_MIN),
+    volumeConfirmed: metrics.avgVolume20 > 0 && (metrics.volume / metrics.avgVolume20) >= 0.60,
+    notVolatileDrop: metrics.dayChangePct > -4
+  };
+  const passCount = Object.values(checks).filter(Boolean).length;
+  let status = 'p';
+  if(passCount >= 7 && checks.marketStructureUp) status = 'q';
+  if(passCount <= 3) status = 'r';
+  if(!checks.notVolatileDrop) status = 'r';
+  if(!checks.liquid) status = 'r'; // RVOL_3M floor is a hard gate — disqualifies regardless of other passes
+  if(trend === 'bearish') status = 'r';
+
+  return { status, trend, passCount, checks };
+}
+
+function applyDerivedAnalysisToTicker(ticker, metrics, yahooOverrides = {}, trackLifecycle = true){
+  const prevStatus = ticker.status;
+  const result = classifyFromMetrics(metrics);
+  const baseQuality = Math.round((result.passCount / RULES.length) * 100);
+  const qualityScore = result.checks.notVolatileDrop ? baseQuality : Math.max(0, baseQuality - 25);
+  // hard gates that disqualify a trade regardless of score
+  const hardGateFailed = !result.checks.liquid || !result.checks.notVolatileDrop;
+
+  // detect suspected data feed corruption: extreme day move alongside ultra-thin volume
+  const rvol3m = metrics.avgVolume3m > 0 ? metrics.volume / metrics.avgVolume3m : NaN;
+  const rvol20d = metrics.avgVolume20 > 0 ? metrics.volume / metrics.avgVolume20 : NaN;
+  const extremeMove = Math.abs(metrics.dayChangePct) > 25;
+  const ultraThinVol = (Number.isFinite(rvol3m) && rvol3m < 0.20) || (Number.isFinite(rvol20d) && rvol20d < 0.20);
+  const dataIntegrityWarning = (extremeMove && ultraThinVol) || Math.abs(metrics.dayChangePct) > 50
+    ? `Suspected data feed error — day move ${num(metrics.dayChangePct, 1)}% with RVOL_3M ${Number.isFinite(rvol3m) ? num(rvol3m, 2) : 'N/A'} / RVOL_20D ${Number.isFinite(rvol20d) ? num(rvol20d, 2) : 'N/A'}. Treat this snapshot as unreliable and re-pull before acting on any signal.`
+    : null;
+
+  ticker.status = result.status;
+  ticker.trend = result.trend;
+  ticker.yahoo = {
+    ...(ticker.yahoo || {}),
+    ...yahooOverrides,
+    metrics,
+    checks: result.checks,
+    passCount: result.passCount,
+    score: `${result.passCount}/${RULES.length}`,
+    qualityScore,
+    qualityBand: hardGateFailed ? 'Blocked' : tradeQualityBand(qualityScore),
+    hardGateFailed,
+    dataIntegrityWarning,
+    rvol3m,
+    rvol20d
+  };
+
+  ticker.planProfile = getPlanProfile(ticker);
+  ticker.planProfiles = ticker.status === 'q' ? buildPlanProfiles(metrics) : null;
+  ticker.plan = ticker.planProfiles ? getSelectedPlan(ticker) : null;
+
+  if(trackLifecycle){
+    const life = ensureLifecycle(ticker);
+    life.analyses += 1;
+    if(prevStatus !== 'r' && ticker.status === 'r') life.rejectedHits += 1;
+    if(prevStatus !== 'q' && ticker.status === 'q') life.qualifiedHits += 1;
+    if(prevStatus === 'r' && ticker.status === 'q') life.rejectedToQualified += 1;
+    life.lastStatus = ticker.status;
+    life.lastAnalyzedAt = Date.now();
+  }
+}
+
+async function fetchYahooChartData(symbol){
+  const baseUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
+  const sources = [
+    { id: 'direct', label: 'Yahoo Direct', url: baseUrl },
+    { id: 'proxy', label: 'AllOrigins Proxy', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(baseUrl)}` },
+    { id: 'fallback', label: 'Jina Mirror', url: `https://r.jina.ai/http://${baseUrl.replace(/^https?:\/\//, '')}` }
+  ];
+
+  let lastErr = null;
+  let explicitNotFoundCount = 0;
+  const attempts = [];
+
+  for(const src of sources){
+    const started = Date.now();
+    try{
+      const res = await fetch(src.url, { headers: { 'Accept': 'application/json, text/plain;q=0.9, */*;q=0.8' } });
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const text = await res.text();
+      const jsonStart = text.indexOf('{');
+      if(jsonStart < 0) throw new Error('No JSON payload in Yahoo response');
+
+      const data = JSON.parse(text.slice(jsonStart));
+      const root = data?.chart?.result?.[0];
+      const chartErr = data?.chart?.error;
+
+      if(root){
+        const fetchedAt = Date.now();
+        attempts.push({ sourceId: src.id, sourceLabel: src.label, ok: true, latencyMs: Date.now() - started, message: 'Success' });
+        state.reliability.lastSuccessAt = fetchedAt;
+        state.reliability.lastSourceLabel = src.label;
+        state.reliability.lastSourceId = src.id;
+        state.reliability.lastError = '';
+        return {
+          data,
+          reliability: {
+            sourceId: src.id,
+            sourceLabel: src.label,
+            fetchedAt,
+            usedFallback: src.id !== 'direct',
+            attempts
+          }
+        };
+      }
+
+      if(chartErr){
+        const msg = chartErr.description || chartErr.code || 'Yahoo chart API error';
+        if(/not\s*found|no\s*data/i.test(msg)){
+          explicitNotFoundCount += 1;
+          lastErr = new Error(msg);
+          continue;
+        }
+        throw new Error(msg);
+      }
+
+      throw new Error('Invalid chart payload from source');
+    }catch(err){
+      attempts.push({ sourceId: src.id, sourceLabel: src.label, ok: false, latencyMs: Date.now() - started, message: err?.message || 'Unknown source error' });
+      lastErr = err;
+    }
+  }
+
+  if(explicitNotFoundCount === sources.length){
+    state.reliability.lastError = `Ticker not found on Yahoo Finance (${symbol})`;
+    throw new Error(`Ticker not found on Yahoo Finance (${symbol})`);
+  }
+
+  state.reliability.lastError = `Yahoo data unavailable for ${symbol}. ${lastErr?.message || 'All sources failed.'}`;
+  throw new Error(`Yahoo data unavailable for ${symbol}. ${lastErr?.message || 'All sources failed.'}`);
+}
+
+function avgLast(values, n){
+  if(!values.length) return NaN;
+  const slice = values.slice(Math.max(0, values.length - n));
+  const sum = slice.reduce((acc, v) => acc + v, 0);
+  return slice.length ? (sum / slice.length) : NaN;
+}
+
+async function analyzeTicker(ticker){
+  const cleanSymbol = normalizeSymbol(ticker.symbol);
+  if(!cleanSymbol){
+    throw new Error('Ticker symbol is invalid after cleanup');
+  }
+  const fetchResult = await fetchYahooChartData(cleanSymbol);
+  const chartData = fetchResult.data;
+  const reliability = fetchResult.reliability;
+
+  const chartErr = chartData?.chart?.error;
+  if(chartErr){
+    throw new Error(chartErr.description || 'Yahoo chart API error');
+  }
+
+  const root = chartData?.chart?.result?.[0];
+  if(!root) throw new Error(`Yahoo returned no chart result for ${cleanSymbol}`);
+
+  const meta = root.meta || {};
+  const closes = root?.indicators?.quote?.[0]?.close || [];
+  const volumes = root?.indicators?.quote?.[0]?.volume || [];
+  const cleanCloses = closes.filter(v => typeof v === 'number' && Number.isFinite(v));
+  const cleanVolumes = volumes.filter(v => typeof v === 'number' && Number.isFinite(v));
+  if(cleanCloses.length < 30 || cleanVolumes.length < 10){
+    throw new Error('Not enough historical data to evaluate ticker');
+  }
+
+  const price = Number(meta.regularMarketPrice ?? cleanCloses[cleanCloses.length - 1]);
+  // chartPreviousClose is the chart-period start price (≈1yr ago) — use regularMarketPreviousClose instead
+  const prevClose = Number(meta.regularMarketPreviousClose ?? cleanCloses[cleanCloses.length - 2]);
+  const sma20 = Number(avgLast(cleanCloses, 20));
+  const sma50 = Number(avgLast(cleanCloses, 50));
+  const sma200 = Number(avgLast(cleanCloses, 200));
+  const volume = Number(meta.regularMarketVolume ?? cleanVolumes[cleanVolumes.length - 1]);
+  const avgVolume20 = Number(avgLast(cleanVolumes, Math.min(20, cleanVolumes.length)));
+  const avgVolume3m = Number(avgLast(cleanVolumes, Math.min(63, cleanVolumes.length)));
+
+  const recentWindow = cleanCloses.slice(Math.max(0, cleanCloses.length - 20));
+  const support20 = Number(Math.min(...recentWindow));
+  const resistance20 = Number(Math.max(...recentWindow));
+
+  const dayChangePct = prevClose ? ((price - prevClose) / prevClose) * 100 : 0;
+  const monthAnchor = cleanCloses.length >= 22 ? cleanCloses[cleanCloses.length - 22] : cleanCloses[0];
+  const monthReturnPct = monthAnchor ? ((price - monthAnchor) / monthAnchor) * 100 : 0;
+
+  const metrics = {
+    price,
+    sma20,
+    sma50,
+    sma200,
+    support20,
+    resistance20,
+    volume,
+    avgVolume20,
+    avgVolume3m,
+    dayChangePct,
+    monthReturnPct
+  };
+  const invalid = Object.values(metrics).some(v => Number.isNaN(v) || !Number.isFinite(v));
+  if(invalid){
+    throw new Error('Yahoo returned incomplete market data for this ticker');
+  }
+
+  ticker.symbol = cleanSymbol;
+  ticker.company = meta.longName || meta.shortName || ticker.company || ticker.symbol;
+  applyDerivedAnalysisToTicker(ticker, metrics, {
+    checkedAt: Date.now(),
+    provider: 'Yahoo Finance',
+    exchange: meta.fullExchangeName || meta.exchangeName || 'N/A',
+    currency: meta.currency || 'USD',
+    reliability
+  });
+  ticker.updatedAt = Date.now();
+
+  const summary = `Yahoo scan: ${STATUS_LABEL[ticker.status]} (${ticker.yahoo.score}) | TQS ${ticker.yahoo.qualityScore}/100 (${ticker.yahoo.qualityBand}) | 1M ${pct(monthReturnPct)} | Day ${pct(dayChangePct)}`;
+  ticker.notes = ticker.notes ? `${summary}\n${ticker.notes}` : summary;
+}
+
+function renderWatchlist(){
+  const list = filteredWatchlist();
+  el.watchCount.textContent = String(list.length);
+
+  el.watchlist.innerHTML = list.map(t => {
+    const active = state.selected === t.symbol ? ' active' : '';
+    const statusClass = STATUS_CLASS[t.status] || 'neutral';
+    const updated = formatDateTime(new Date(t.updatedAt));
+    const score = t.yahoo?.score ? `Score ${esc(t.yahoo.score)} | TQS ${esc(String(t.yahoo.qualityScore ?? 'N/A'))}` : 'Not analyzed';
+    return `
+      <button type="button" class="t-card${active}" data-symbol="${esc(t.symbol)}">
+        <div class="tc-r1">
+          <div class="tc-sym">${esc(t.symbol)}</div>
+          <span class="chip ${statusClass}"><i></i>${esc(STATUS_LABEL[t.status] || 'Pending')}</span>
+        </div>
+        <div class="tc-co">${esc(t.company || 'No company name')}</div>
+        <div class="tc-r2">
+          <div class="tc-pct">${esc(score)}</div>
+          <div class="chip neutral">${esc(t.horizon)}</div>
+        </div>
+        <div class="tc-upd mono">Updated ${esc(updated)}</div>
+        <div class="tc-actions">
+          <button type="button" class="t-del" data-action="delete" data-symbol="${esc(t.symbol)}" aria-label="Delete ${esc(t.symbol)}">Delete</button>
+        </div>
+      </button>
+    `;
+  }).join('') || '<div class="empty-sm">No tickers for this filter.</div>';
+}
+
+function getRejectedReason(ticker){
+  if(ticker.status !== 'r' || !ticker.yahoo?.metrics) return '';
+  const day = ticker.yahoo.metrics.dayChangePct;
+  if(typeof day === 'number' && Number.isFinite(day) && day <= -4){
+    return `Risk Guard Triggered: Daily drop ${pct(day)}`;
+  }
+  const failed = RULES.find(r => ticker.yahoo?.checks?.[r.id] === false);
+  if(failed) return `Rejected rule: ${failed.label}`;
+  return 'Rejected by qualification model';
+}
+
+function renderInsightList(items, emptyText){
+  if(!items.length) return `<div class="insight-summary">${esc(emptyText)}</div>`;
+  return `<ul class="insight-list">${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`;
+}
+
+function clamp(value, min, max){
+  return Math.min(max, Math.max(min, value));
+}
+
+function confidenceBand(score){
+  if(score >= 80) return { label: 'High', cls: 'high' };
+  if(score >= 60) return { label: 'Medium', cls: 'med' };
+  return { label: 'Low', cls: 'low' };
+}
+
+function ageText(ts){
+  if(!ts) return 'N/A';
+  const ms = Date.now() - Number(ts);
+  if(!Number.isFinite(ms) || ms < 0) return 'N/A';
+  const s = Math.floor(ms / 1000);
+  if(s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if(m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if(h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `${d}d ago`;
+}
+
+function reliabilityGrade(rel){
+  if(!rel){
+    return { score: 0, label: 'No Data', cls: 'rel-red', message: 'Run analysis to establish source reliability.', reasons: ['No reliability data recorded yet — run analysis first.'] };
+  }
+
+  const attempts = rel.attempts || [];
+  const failed = attempts.filter(a => !a.ok).length;
+  const ageMin = rel.fetchedAt ? ((Date.now() - Number(rel.fetchedAt)) / 60000) : Infinity;
+  const reasons = [];
+
+  let score = 100;
+  if(rel.usedFallback){
+    score -= 25;
+    reasons.push(`Fallback source used (\u201325): primary direct fetch failed, data served via ${rel.sourceLabel || 'fallback'}.`);
+  }
+  if(rel.sourceId === 'fallback'){
+    score -= 15;
+    reasons.push('Low-priority mirror source active (\u201315): Jina/proxy mirror adds latency and parse risk.');
+  }
+  if(failed > 0){
+    score -= failed * 10;
+    const failedNames = attempts.filter(a => !a.ok).map(a => `${a.sourceLabel || a.sourceId} (${a.message || 'error'})`).join('; ');
+    reasons.push(`${failed} fetch attempt(s) failed (\u2212${failed * 10}): ${failedNames}.`);
+  }
+
+  if(ageMin === Infinity){
+    score -= 30;
+    reasons.push('Fetch timestamp missing (\u201330): data age cannot be determined.');
+  } else if(ageMin > 60){
+    score -= 30;
+    reasons.push(`Data is ${Math.round(ageMin)}m old (\u201330): stale beyond 60 min threshold.`);
+  } else if(ageMin > 15){
+    score -= 20;
+    reasons.push(`Data is ${Math.round(ageMin)}m old (\u201320): stale beyond 15 min threshold.`);
+  } else if(ageMin > 5){
+    score -= 10;
+    reasons.push(`Data is ${Math.round(ageMin)}m old (\u201310): stale beyond 5 min threshold.`);
+  }
+
+  if(reasons.length === 0) reasons.push('All fetch sources succeeded and data is fresh.');
+
+  score = clamp(Math.round(score), 0, 100);
+
+  if(score >= 75){
+    return { score, label: 'Green', cls: 'rel-green', message: 'Reliable data quality. Safe to evaluate signals.', reasons };
+  }
+  if(score >= 45){
+    return { score, label: 'Yellow', cls: 'rel-yellow', message: 'Caution: fallback or aging data detected.', reasons };
+  }
+  return { score, label: 'Red', cls: 'rel-red', message: 'High risk data quality. Re-check before acting.', reasons };
+}
+
+function evaluatePreTradeRiskGate(ticker){
+  const settings = normalizeRiskGate(state.riskGate);
+  const rr = ensureRiskPlan(ticker);
+  const rrCalc = computeRiskReward(rr);
+  const accountSize = Number(rr.accountSize) > 0 ? Number(rr.accountSize) : 10000;
+  const perTradeRiskPct = Number(rr.riskPct);
+  const perTradeRiskAmount = rrCalc.valid
+    ? rrCalc.totalRisk
+    : (Number.isFinite(perTradeRiskPct) ? accountSize * (perTradeRiskPct / 100) : NaN);
+
+  const otherActive = state.watchlist.filter(t => t.symbol !== ticker.symbol && (t.status === 'q' || t.status === 'p'));
+  const otherOpenRiskAmount = otherActive.reduce((sum, t) => {
+    const tCalc = computeRiskReward(ensureRiskPlan(t));
+    if(tCalc.valid) return sum + tCalc.totalRisk;
+    const fallbackPct = Number(ensureRiskPlan(t).riskPct);
+    if(Number.isFinite(fallbackPct) && fallbackPct > 0) return sum + (accountSize * (fallbackPct / 100));
+    return sum;
+  }, 0);
+
+  const projectedOpenRiskPct = Number.isFinite(perTradeRiskAmount)
+    ? ((otherOpenRiskAmount + perTradeRiskAmount) / accountSize) * 100
+    : NaN;
+
+  // read rvol3m from the stored yahoo object — single computation shared with qualification rules
+  const liqRatioPct = Number.isFinite(ticker.yahoo?.rvol3m) ? ticker.yahoo.rvol3m * 100 : NaN;
+
+  const relScore = reliabilityGrade(ticker.yahoo?.reliability).score;
+  const trend = ticker.trend || 'neutral';
+  const correlatedCount = trend === 'neutral'
+    ? 0
+    : state.watchlist.filter(t => (t.status === 'q' || t.status === 'p') && t.trend === trend).length;
+
+  const checks = [
+    {
+      label: 'Sizing Ready',
+      pass: rrCalc.valid,
+      value: rrCalc.valid ? 'Valid' : (Number(rr.entry) > 0 && Number(rr.stop) > 0 && Number(rr.target) > 0 ? 'Invalid' : 'Not Set'),
+      limit: 'Valid R/R',
+      detail: rrCalc.valid ? null : rrCalc.message
+    },
+    {
+      label: 'Per-Trade Risk',
+      pass: Number.isFinite(perTradeRiskPct) && perTradeRiskPct <= settings.maxPerTradeRiskPct,
+      value: Number.isFinite(perTradeRiskPct) ? `${num(perTradeRiskPct)}%` : 'N/A',
+      limit: `<= ${num(settings.maxPerTradeRiskPct)}%`
+    },
+    {
+      label: 'Daily Loss Limit',
+      // uses per-trade risk as the daily budget proxy; realized P&L is not tracked here
+      pass: Number.isFinite(perTradeRiskPct) && perTradeRiskPct <= settings.maxDailyLossPct,
+      value: Number.isFinite(perTradeRiskPct) ? `${num(perTradeRiskPct)}%` : 'N/A',
+      limit: `<= ${num(settings.maxDailyLossPct)}%`,
+      detail: 'Per-trade risk vs daily loss budget. Note: realized P&L for today is not tracked \u2014 account for any earlier losses manually.'
+    },
+    {
+      label: 'Open Risk Cap',
+      pass: Number.isFinite(projectedOpenRiskPct) && projectedOpenRiskPct <= settings.maxOpenRiskPct,
+      value: Number.isFinite(projectedOpenRiskPct) ? `${num(projectedOpenRiskPct)}%` : 'N/A',
+      limit: `<= ${num(settings.maxOpenRiskPct)}%`,
+      detail: 'Projected total open risk across all active + this trade vs portfolio cap.'
+    },
+    {
+      label: 'Correlated Exposure',
+      pass: Number.isFinite(correlatedCount) && correlatedCount <= settings.maxCorrelatedPositions,
+      value: String(correlatedCount),
+      limit: `<= ${num(settings.maxCorrelatedPositions, 0)}`
+    },
+    {
+      label: 'Data Reliability',
+      pass: Number.isFinite(relScore) && relScore >= settings.minReliabilityScore,
+      value: `${num(relScore, 0)}`,
+      limit: `>= ${num(settings.minReliabilityScore, 0)}`,
+      detail: reliabilityGrade(ticker.yahoo?.reliability).reasons.join(' | ')
+    }
+  ];
+
+  return {
+    allowed: checks.every(c => c.pass),
+    checks,
+    failedCount: checks.filter(c => !c.pass).length,
+    projectedOpenRiskPct,
+    liqRatioPct,
+    relScore,
+    correlatedCount
+  };
+}
+
+function renderGateChecks(gate){
+  return gate.checks.map(check => `
+    <div class="gate-row ${check.pass ? 'pass' : 'fail'}">
+      <span class="rel-badge ${check.pass ? 'rel-ok' : 'rel-bad'}">${check.pass ? 'Pass' : 'Fail'}</span>
+      <span class="gate-label">${esc(check.label)}</span>
+      <span class="gate-val mono">${esc(check.value)}</span>
+      <span class="gate-lim mono">${esc(check.limit)}</span>
+      ${!check.pass && check.detail ? `<span class="gate-detail" style="grid-column:2/-1;font-size:11px;color:var(--faint);line-height:1.35;padding-top:2px">${esc(check.detail)}</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function ruleReason(ruleId, ok, m){
+  switch(ruleId){
+    case 'marketStructureUp':
+      return ok
+        ? `Market structure is aligned for long trades (price ${num(m.price)} > 50D ${num(m.sma50)} > 200D ${num(m.sma200)}).`
+        : `Market structure is not upward for long trades (need price > 50D > 200D; now ${num(m.price)} / ${num(m.sma50)} / ${num(m.sma200)}).`;
+    case 'above50d':
+      return ok
+        ? `Price ${num(m.price)} is above 50D ${num(m.sma50)}.`
+        : `Price ${num(m.price)} is below 50D ${num(m.sma50)}.`;
+    case 'above200d':
+      return ok
+        ? `Price is above 200D trend anchor (${num(m.sma200)}).`
+        : `Price is below 200D trend anchor (${num(m.sma200)}).`;
+    case 'trendConfirmed':
+      return ok
+        ? 'Trend stack confirms bullish sequence: Price > 20D > 50D.'
+        : 'Trend stack is not fully bullish (Price > 20D > 50D is not met).';
+    case 'srValid': {
+      const distToRes = m.resistance20 > 0 && m.price > 0 ? ((m.resistance20 - m.price) / m.price) * 100 : NaN;
+      const distToSup = m.support20 > 0 && m.price > 0 ? ((m.price - m.support20) / m.price) * 100 : NaN;
+      const resStr = Number.isFinite(distToRes) ? `${num(Math.abs(distToRes), 1)}% ${distToRes >= 0 ? 'below' : 'above'} resistance` : 'resistance N/A';
+      const supStr = Number.isFinite(distToSup) ? `${num(Math.abs(distToSup), 1)}% above support` : 'support N/A';
+      return ok
+        ? `Valid structure zone. ${resStr}; ${supStr}. (Support ${num(m.support20)}, Resistance ${num(m.resistance20)})`
+        : `Outside preferred structure zone. ${resStr}; ${supStr}. (Support ${num(m.support20)}, Resistance ${num(m.resistance20)})`;
+    }
+    case 'positive1m':
+      return ok
+        ? `1M return is positive at ${pct(m.monthReturnPct)}.`
+        : `1M return is not positive at ${pct(m.monthReturnPct)}.`;
+    case 'liquid': {
+      const rvol = m.avgVolume3m > 0 ? (m.volume / m.avgVolume3m) : NaN;
+      const rvolPct = num(rvol * 100, 0);
+      const rvolVal = num(rvol, 2);
+      if (!Number.isFinite(rvol)) return 'Volume data unavailable — cannot evaluate RVOL.';
+      if (rvol >= 1.5)  return `RVOL ${rvolVal} (${rvolPct}% of 3M avg) — STRONG PASS: meaningful confirmation for breakouts or continuation entries.`;
+      if (rvol >= 1.0)  return `RVOL ${rvolVal} (${rvolPct}% of 3M avg) — PASS: normal-to-healthy participation.`;
+      if (rvol >= RVOL_3M_MIN) return `RVOL ${rvolVal} (${rvolPct}% of 3M avg) — PASS (weak): acceptable only for a pullback/reversal setup with other strong confirmations.`;
+      return `RVOL ${rvolVal} (${rvolPct}% of 3M avg) — FAIL: insufficient participation. No new entry.`;
+    }
+    case 'volumeConfirmed': {
+      const rvol20 = m.avgVolume20 > 0 ? (m.volume / m.avgVolume20) : NaN;
+      const r20Pct = num(rvol20 * 100, 0);
+      const r20Val = num(rvol20, 2);
+      if (!Number.isFinite(rvol20)) return 'Volume data unavailable — cannot evaluate RVOL_20D.';
+      if (rvol20 >= 0.60) return `RVOL_20D ${r20Val} (${r20Pct}% of 20D avg) — PASS: move is volume-confirmed.`;
+      return `RVOL_20D ${r20Val} (${r20Pct}% of 20D avg) — FAIL: move is not volume-confirmed; treat as low-conviction or potential false move.`;
+    }
+    case 'notVolatileDrop':
+      return ok
+        ? `Daily move is within risk guard (${pct(m.dayChangePct)}).`
+        : `Risk guard failed: daily move ${pct(m.dayChangePct)} is worse than -4%.`;
+    default:
+      return ok ? 'Rule passed.' : 'Rule failed.';
+  }
+}
+
+function ruleImpactText(ruleId, ok){
+  const passWeight = 100 / RULES.length;
+  if(ruleId === 'notVolatileDrop'){
+    return ok ? `+${num(passWeight, 1)}` : '-25 guard';
+  }
+  if(ruleId === 'marketStructureUp'){
+    return ok ? `+${num(passWeight, 1)}` : 'Blocks Q';
+  }
+  if(ruleId === 'liquid'){
+    return ok ? `+${num(passWeight, 1)}` : 'Blocks Q';
+  }
+  return ok ? `+${num(passWeight, 1)}` : '+0.0';
+}
+
+function buildQualificationScorecard(ticker, yahoo, gate){
+  if(!yahoo?.metrics) return null;
+
+  const checks = yahoo.checks || {};
+  const passCount = Number(yahoo.passCount) || 0;
+  const baseScore = Math.round((passCount / RULES.length) * 100);
+  const guardPenalty = checks.notVolatileDrop ? 0 : 25;
+  const blockers = [];
+
+  if(!checks.marketStructureUp){
+    blockers.push('Upward market structure is required for long-only setups before a trade can qualify.');
+  }
+  if(!checks.notVolatileDrop){
+    blockers.push('Risk guard failed: a daily drop worse than -4% forces rejection and applies a 25-point score penalty.');
+  }
+  if(!checks.liquid){
+    blockers.push('RVOL_3M < 0.70: volume participation floor failed. This is a hard gate — trade is disqualified regardless of other passing rules.');
+  }
+  if(gate){
+    gate.checks.filter(c => !c.pass).forEach(c => {
+      blockers.push(`Risk gate — ${c.label}: ${c.value} (required ${c.limit}).`);
+    });
+  }
+  if(ticker.status === 'p' && checks.marketStructureUp && checks.notVolatileDrop && checks.liquid){
+    blockers.push('Trend is acceptable, but the setup still needs more rule confirmations before it can be marked Qualified.');
+  }
+
+  return {
+    finalScore: Number(yahoo.qualityScore) || 0,
+    baseScore,
+    passCount,
+    guardPenalty,
+    blockers,
+    dataIntegrityWarning: yahoo.dataIntegrityWarning || null,
+    rows: RULES.map(rule => {
+      const pass = Boolean(checks[rule.id]);
+      return {
+        id: rule.id,
+        label: rule.label,
+        pass,
+        impact: ruleImpactText(rule.id, pass),
+        reason: ruleReason(rule.id, pass, yahoo.metrics)
+      };
+    })
+  };
+}
+
+function renderQualificationScorecard(card){
+  if(!card){
+    return '<div class="empty-sm">Run Yahoo analysis to build an explainable scorecard.</div>';
+  }
+
+  const noteClass = card.blockers.length ? 'bad' : 'good';
+  const noteText = card.blockers.length
+    ? card.blockers.join(' ')
+    : 'All mandatory gates are satisfied. The score is fully supported by the current qualification rules.';
+
+  return `
+    ${card.dataIntegrityWarning ? `<div class="scorecard-note bad" style="border-left-color:var(--warn);color:var(--warn)">⚠ DATA INTEGRITY WARNING: ${esc(card.dataIntegrityWarning)}</div>` : ''}
+    <div class="scorecard-top">
+      <div class="metric"><div class="m-l">Final Score</div><div class="m-v mono">${num(card.finalScore, 0)}/100</div></div>
+      <div class="metric"><div class="m-l">Rule Passes</div><div class="m-v mono">${esc(String(card.passCount))}/${esc(String(RULES.length))}</div></div>
+      <div class="metric"><div class="m-l">Base Score</div><div class="m-v mono">${num(card.baseScore, 0)}</div></div>
+      <div class="metric"><div class="m-l">Risk Guard Penalty</div><div class="m-v mono">${card.guardPenalty ? `-${num(card.guardPenalty, 0)}` : '0'}</div></div>
+    </div>
+    <div class="scorecard-list">
+      ${card.rows.map(row => `
+        <div class="scorecard-row ${row.pass ? 'pass' : 'fail'}">
+          <span class="rule-pill ${row.pass ? 'pass' : 'fail'}">${row.pass ? 'Pass' : 'Fail'}</span>
+          <div class="rule-name">${esc(row.label)}</div>
+          <div class="scorecard-impact">${esc(row.impact)}</div>
+          <div class="scorecard-reason">${esc(row.reason)}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="scorecard-note ${noteClass}">${esc(noteText)}</div>
+  `;
+}
+
+function renderQualificationSnapshot(ticker, yahoo, gate, relGrade){
+  if(!yahoo?.metrics){
+    return '<div class="empty-sm">Run Yahoo analysis to generate qualification snapshot.</div>';
+  }
+
+  const checks = yahoo.checks || {};
+  const failedRules = RULES.filter(rule => checks[rule.id] === false);
+  const failedGateChecks = gate ? gate.checks.filter(c => !c.pass) : [];
+  const blockerRules = failedRules.filter(rule => ['marketStructureUp', 'notVolatileDrop', 'liquid'].includes(rule.id));
+  const blockerParts = [
+    ...blockerRules.map(r => r.label),
+    ...failedGateChecks.map(c => `${c.label} (${c.value} vs ${c.limit})`)
+  ];
+  const blockerText = blockerParts.length
+    ? `Mandatory blocker(s): ${blockerParts.join(' | ')}`
+    : 'No mandatory blockers detected.';
+
+  return `
+    ${yahoo.dataIntegrityWarning ? `<div class="qual-note bad" style="border-left-color:var(--warn);color:var(--warn)">⚠ DATA INTEGRITY WARNING: ${esc(yahoo.dataIntegrityWarning)}</div>` : ''}
+    <div class="qual-snap">
+      <div class="metric"><div class="m-l">Qualification</div><div class="m-v">${esc(STATUS_LABEL[ticker.status])}</div></div>
+      <div class="metric"><div class="m-l">Rules Passing</div><div class="m-v mono">${esc(String(yahoo.passCount || 0))}/${esc(String(RULES.length))}</div></div>
+      <div class="metric"><div class="m-l">Failed Rules</div><div class="m-v mono">${esc(String(failedRules.length))}</div></div>
+      <div class="metric"><div class="m-l">Risk Gate</div><div class="m-v">${gate.allowed ? 'Allowed' : 'Blocked'}</div></div>
+    </div>
+    <div class="qual-note ${blockerParts.length ? 'bad' : 'good'}">${esc(blockerText)} Reliability: ${esc(relGrade.label)} ${esc(String(relGrade.score))}.</div>
+  `;
+}
+
+function setupTypeLabel(key){
+  const map = {
+    continuation: 'Continuation',
+    pullback: 'Pullback',
+    breakout: 'Breakout',
+    reversal: 'Reversal',
+    other: 'Other'
+  };
+  return map[key] || 'Other';
+}
+
+function computeDashboardKpis(){
+  const bySetup = new Map();
+  const alertScores = [];
+  const allR = [];
+  const winR = [];
+  const lossR = [];
+
+  let closedTrades = 0;
+  let wins = 0;
+  let losses = 0;
+  let rejectedHits = 0;
+  let rejectedToQualified = 0;
+
+  for(const ticker of state.watchlist){
+    const kpi = normalizeKpiLog(ticker.kpi);
+    const life = normalizeLifecycle(ticker.lifecycle);
+    const setupType = setupTypeLabel(kpi.setupType);
+
+    rejectedHits += life.rejectedHits;
+    rejectedToQualified += life.rejectedToQualified;
+
+    const ahq = Number(kpi.alertHitQuality);
+    if(Number.isFinite(ahq)) alertScores.push(ahq);
+
+    const isClosed = ['win', 'loss', 'breakeven'].includes(kpi.outcome);
+    if(!isClosed) continue;
+
+    closedTrades += 1;
+    if(kpi.outcome === 'win') wins += 1;
+    if(kpi.outcome === 'loss') losses += 1;
+
+    const r = Number(kpi.realizedR);
+    if(Number.isFinite(r)){
+      allR.push(r);
+      if(kpi.outcome === 'win') winR.push(r);
+      if(kpi.outcome === 'loss') lossR.push(Math.abs(r));
+    }
+
+    if(!bySetup.has(setupType)){
+      bySetup.set(setupType, { setupType, trades: 0, wins: 0, losses: 0, rList: [], winRList: [], lossRList: [] });
+    }
+    const row = bySetup.get(setupType);
+    row.trades += 1;
+    if(kpi.outcome === 'win') row.wins += 1;
+    if(kpi.outcome === 'loss') row.losses += 1;
+    if(Number.isFinite(r)){
+      row.rList.push(r);
+      if(kpi.outcome === 'win') row.winRList.push(r);
+      if(kpi.outcome === 'loss') row.lossRList.push(Math.abs(r));
+    }
+  }
+
+  const avg = arr => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length) : NaN;
+  const winRate = (wins + losses) > 0 ? (wins / (wins + losses)) * 100 : NaN;
+  const avgR = avg(allR);
+  const avgWinR = avg(winR);
+  const avgLossR = avg(lossR);
+  const expectancy = (Number.isFinite(winRate) && Number.isFinite(avgWinR) && Number.isFinite(avgLossR))
+    ? ((winRate / 100) * avgWinR) - ((1 - (winRate / 100)) * avgLossR)
+    : NaN;
+  const conversionRate = rejectedHits > 0 ? (rejectedToQualified / rejectedHits) * 100 : NaN;
+  const alertQuality = avg(alertScores);
+
+  const setupRows = Array.from(bySetup.values()).map(row => {
+    const rowWinRate = (row.wins + row.losses) > 0 ? (row.wins / (row.wins + row.losses)) * 100 : NaN;
+    const rowAvgR = avg(row.rList);
+    const rowAvgWinR = avg(row.winRList);
+    const rowAvgLossR = avg(row.lossRList);
+    const rowExpectancy = (Number.isFinite(rowWinRate) && Number.isFinite(rowAvgWinR) && Number.isFinite(rowAvgLossR))
+      ? ((rowWinRate / 100) * rowAvgWinR) - ((1 - (rowWinRate / 100)) * rowAvgLossR)
+      : NaN;
+    return {
+      setupType: row.setupType,
+      trades: row.trades,
+      wins: row.wins,
+      losses: row.losses,
+      winRate: rowWinRate,
+      avgR: rowAvgR,
+      expectancy: rowExpectancy
+    };
+  }).sort((a, b) => b.trades - a.trades);
+
+  return {
+    closedTrades,
+    wins,
+    losses,
+    winRate,
+    avgR,
+    expectancy,
+    conversionRate,
+    rejectedHits,
+    rejectedToQualified,
+    alertQuality,
+    alertSamples: alertScores.length,
+    setupRows
+  };
+}
+
+function renderKpiRows(rows){
+  if(!rows.length) return '<div class="empty-sm">No closed trades logged yet. Update Trade Outcome Log to populate setup statistics.</div>';
+  return `
+    <div class="kpi-grid">
+      <div class="kpi-row kpi-head">
+        <span>Setup Type</span>
+        <span class="kpi-val">Trades</span>
+        <span class="kpi-val">Wins</span>
+        <span class="kpi-val">Losses</span>
+        <span class="kpi-val">Win Rate</span>
+        <span class="kpi-val">Avg R</span>
+        <span class="kpi-val">Expectancy</span>
+      </div>
+      ${rows.map(row => {
+        return `
+          <div class="kpi-row">
+            <span class="kpi-setup">${esc(row.setupType)}</span>
+            <span class="kpi-val mono">${esc(String(row.trades))}</span>
+            <span class="kpi-val mono">${esc(String(row.wins))}</span>
+            <span class="kpi-val mono">${esc(String(row.losses))}</span>
+            <span class="kpi-val mono">${Number.isFinite(row.winRate) ? `${num(row.winRate, 1)}%` : 'N/A'}</span>
+            <span class="kpi-val mono">${Number.isFinite(row.avgR) ? `${num(row.avgR, 2)}R` : 'N/A'}</span>
+            <span class="kpi-val mono">${Number.isFinite(row.expectancy) ? `${num(row.expectancy, 2)}R` : 'N/A'}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderDashboardKpis(){
+  const kpi = computeDashboardKpis();
+  const qualityText = Number.isFinite(kpi.alertQuality)
+    ? `${num(kpi.alertQuality, 2)}/5`
+    : 'N/A';
+
+  return `
+    <div class="kpi-top">
+      <div class="metric"><div class="m-l">Win Rate</div><div class="m-v mono">${Number.isFinite(kpi.winRate) ? `${num(kpi.winRate, 1)}%` : 'N/A'}</div></div>
+      <div class="metric"><div class="m-l">Average R</div><div class="m-v mono">${Number.isFinite(kpi.avgR) ? `${num(kpi.avgR, 2)}R` : 'N/A'}</div></div>
+      <div class="metric"><div class="m-l">Expectancy</div><div class="m-v mono">${Number.isFinite(kpi.expectancy) ? `${num(kpi.expectancy, 2)}R` : 'N/A'}</div></div>
+      <div class="metric"><div class="m-l">Rejected to Qualified</div><div class="m-v mono">${Number.isFinite(kpi.conversionRate) ? `${num(kpi.conversionRate, 1)}%` : 'N/A'}</div></div>
+      <div class="metric"><div class="m-l">Alert Hit Quality</div><div class="m-v mono">${qualityText}</div></div>
+    </div>
+    ${renderKpiRows(kpi.setupRows)}
+    <div class="kpi-note">Samples: ${esc(String(kpi.closedTrades))} closed trades, ${esc(String(kpi.alertSamples))} alert-quality ratings. Rejected-to-qualified conversion: ${esc(String(kpi.rejectedToQualified))}/${esc(String(kpi.rejectedHits))} tracked transitions.</div>
+  `;
+}
+
+function renderTradeOutcomeLog(ticker){
+  const kpi = ensureKpiLog(ticker);
+  return `
+    <div class="kpi-form">
+      <div class="f-cell">
+        <label class="f-l" for="kpiSetupType">Setup Type</label>
+        <select id="kpiSetupType" data-kpi-field="setupType">
+          <option value="continuation" ${kpi.setupType === 'continuation' ? 'selected' : ''}>Continuation</option>
+          <option value="pullback" ${kpi.setupType === 'pullback' ? 'selected' : ''}>Pullback</option>
+          <option value="breakout" ${kpi.setupType === 'breakout' ? 'selected' : ''}>Breakout</option>
+          <option value="reversal" ${kpi.setupType === 'reversal' ? 'selected' : ''}>Reversal</option>
+          <option value="other" ${kpi.setupType === 'other' ? 'selected' : ''}>Other</option>
+        </select>
+      </div>
+      <div class="f-cell">
+        <label class="f-l" for="kpiOutcome">Trade Outcome</label>
+        <select id="kpiOutcome" data-kpi-field="outcome">
+          <option value="open" ${kpi.outcome === 'open' ? 'selected' : ''}>Open / Monitoring</option>
+          <option value="win" ${kpi.outcome === 'win' ? 'selected' : ''}>Win</option>
+          <option value="loss" ${kpi.outcome === 'loss' ? 'selected' : ''}>Loss</option>
+          <option value="breakeven" ${kpi.outcome === 'breakeven' ? 'selected' : ''}>Breakeven</option>
+        </select>
+      </div>
+      <div class="f-cell">
+        <label class="f-l" for="kpiRealizedR">Realized R</label>
+        <input id="kpiRealizedR" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-kpi-field="realizedR" value="${esc(String(kpi.realizedR || ''))}" placeholder="e.g. 1.40 or -0.75">
+      </div>
+      <div class="f-cell">
+        <label class="f-l" for="kpiAlertQuality">Alert Hit Quality (1-5)</label>
+        <input id="kpiAlertQuality" type="number" min="1" max="5" step="1" data-kpi-field="alertHitQuality" value="${esc(String(kpi.alertHitQuality || ''))}" placeholder="1-5">
+      </div>
+    </div>
+    <div class="kpi-form-note">Use this log to track execution quality and feed KPI reporting. Closed outcomes with Realized R are used for win-rate and expectancy.</div>
+  `;
+}
+
+function renderInsightBreakdown(insight){
+  if(!insight.breakdown.length) return '<div class="insight-summary">Run analysis to see rule-level reasoning.</div>';
+  return `
+    <details class="insight-details">
+      <summary>Why this recommendation</summary>
+      <div class="why-wrap">
+        ${insight.breakdown.map(row => `
+          <div class="why-row ${row.pass ? 'pass' : 'fail'}">
+            <div class="why-tag">${row.pass ? 'Pass' : 'Fail'}</div>
+            <div class="why-txt"><strong>${esc(row.label)}:</strong> ${esc(row.reason)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </details>
+  `;
+}
+
+function renderInsightGuardrails(insight){
+  if(!Array.isArray(insight.guardrails) || !insight.guardrails.length) return '';
+  return `
+    <div class="guardrail-bar">
+      <span class="guardrail-chip ${esc(insight.actionClass)}">${esc(insight.actionLabel)}</span>
+      ${insight.guardrails.map(g => `<span class="guardrail-chip ${esc(g.state)}" title="${esc(g.message)}">${esc(g.label)}</span>`).join('')}
+    </div>
+    <div class="insight-disclaimer">${esc(insight.disclaimer)}</div>
+  `;
+}
+
+function generateSwingInsights(ticker){
+  const yahoo = ticker.yahoo;
+  if(!yahoo?.metrics){
+    return {
+      headline: 'Analyze this ticker to generate AI swing insights.',
+      confidence: 0,
+      confidenceLabel: 'Low',
+      confidenceClass: 'low',
+      actionLabel: 'No Data',
+      actionClass: 'warn',
+      guardrails: [],
+      disclaimer: 'No guardrails can be assessed until market data is analyzed.',
+      recommendations: [],
+      risks: [],
+      plan: [],
+      breakdown: []
+    };
+  }
+
+  const m = yahoo.metrics;
+  const plan = getSelectedPlan(ticker);
+  const volRatio = m.avgVolume3m > 0 ? (m.volume / m.avgVolume3m) : NaN;
+  const checks = yahoo.checks || {};
+  const gate = evaluatePreTradeRiskGate(ticker);
+  const relGrade = reliabilityGrade(yahoo.reliability);
+  const riskSettings = normalizeRiskGate(state.riskGate);
+  const rec = [];
+  const risk = [];
+  const planSteps = [];
+
+  const guardrails = [
+    {
+      label: 'Data Integrity',
+      state: yahoo.dataIntegrityWarning ? 'block' : 'ok',
+      message: yahoo.dataIntegrityWarning || 'No data integrity concerns detected.'
+    },
+    {
+      label: 'Volume Floor',
+      state: checks.liquid ? 'ok' : 'block',
+      message: checks.liquid
+        ? `RVOL_3M cleared (${num(volRatio * 100, 0)}% of 3M avg). Baseline participation is adequate.`
+        : `RVOL_3M ${num(volRatio * 100, 0)}% is below the 70% floor. Trade is disqualified — insufficient baseline participation.`
+    },
+    {
+      label: 'Trend Flow',
+      state: checks.marketStructureUp ? 'ok' : 'block',
+      message: checks.marketStructureUp
+        ? 'Upward market structure confirmed for long bias.'
+        : 'Market structure is not upward. Long entries are blocked by guardrail.'
+    },
+    {
+      label: 'Risk Guard',
+      state: checks.notVolatileDrop ? 'ok' : 'block',
+      message: checks.notVolatileDrop
+        ? 'Daily move is within the risk guard threshold.'
+        : 'Daily drop guard failed. Avoid initiating new long trades.'
+    },
+    {
+      label: 'Data Reliability',
+      state: relGrade.score >= riskSettings.minReliabilityScore ? 'ok' : 'warn',
+      message: relGrade.score >= riskSettings.minReliabilityScore
+        ? `Reliability score ${relGrade.score} is above threshold ${num(riskSettings.minReliabilityScore, 0)}.`
+        : `Reliability score ${relGrade.score} below threshold ${num(riskSettings.minReliabilityScore, 0)}. Causes: ${relGrade.reasons.join(' | ')}`
+    },
+    {
+      label: 'Pre-Trade Gate',
+      state: gate.allowed ? 'ok' : 'warn',
+      message: gate.allowed
+        ? 'Pre-trade gate controls are currently satisfied.'
+        : `${gate.failedCount} pre-trade gate check(s) are failing. Resolve before execution.`
+    }
+  ];
+
+  const hasHardBlock = guardrails.some(g => g.state === 'block');
+  const hasWarnings = guardrails.some(g => g.state === 'warn');
+  const actionLabel = hasHardBlock ? 'No-Trade Long' : (hasWarnings ? 'Watchlist Only' : 'Execution Ready');
+  const actionClass = hasHardBlock ? 'block' : (hasWarnings ? 'warn' : 'ok');
+  const disclaimer = hasHardBlock
+    ? 'Guardrails are blocking long execution. Treat insights as monitoring context only.'
+    : (hasWarnings
+      ? 'Guardrails are in caution mode. Wait for clean reliability and gate conditions before execution.'
+      : 'Guardrails are clear. Continue only with disciplined sizing and stop validation.');
+
+  if(ticker.status === 'q'){
+    rec.push(`Setup quality is strong (${yahoo.qualityScore}/100). Favor continuation entries over chasing breakouts.`);
+  }else if(ticker.status === 'p'){
+    rec.push(`Setup is pending (${yahoo.qualityScore}/100). Wait for one more confirmation trigger before entering.`);
+  }else{
+    rec.push(`Setup is rejected (${yahoo.qualityScore}/100). Preserve capital and wait for structure reset.`);
+  }
+
+  if(checks.marketStructureUp){
+    rec.push('Market structure is upward. Stay with the primary flow and only plan long entries in that direction.');
+  }else{
+    risk.push('Market structure is not upward. Skip long entries until price reclaims a bullish structure above the 50D and 200D trend anchors.');
+  }
+
+  if(hasHardBlock){
+    rec.unshift('Guardrail block active: do not open a new long position until blocked controls return to pass state.');
+  }else if(hasWarnings){
+    rec.unshift('Guardrail caution active: keep this setup on watchlist and wait for cleaner execution conditions.');
+  }
+
+  if(m.price > m.sma20 && m.sma20 > m.sma50){
+    const base = 'Trend stack is bullish (price > 20D > 50D). Prefer pullback-to-support entries.';
+    rec.push(hasHardBlock ? `If/when the gate clears: ${base}` : base);
+  }else if(m.price < m.sma20){
+    rec.push('Price is under 20D average. Let momentum recover before planning entries.');
+  }
+
+  if(Number.isFinite(volRatio) && volRatio >= 1.15){
+    rec.push(`Volume confirms participation (${num(volRatio * 100, 0)}% of 3M average).`);
+  }else if(Number.isFinite(volRatio)){
+    const base = `Volume is modest (${num(volRatio * 100, 0)}% of 3M average). Require cleaner confirmation candle.`;
+    rec.push(hasHardBlock ? `If/when the gate clears: ${base}` : base);
+  }
+
+  if(m.dayChangePct <= -4){
+    risk.push(`Risk guard triggered: daily move ${pct(m.dayChangePct)}. Avoid new long entries now.`);
+  }
+  if(m.price <= m.support20 * 1.01){
+    risk.push('Price is near 20D support. A support failure can accelerate downside quickly.');
+  }
+  if(m.price >= m.resistance20 * 0.99){
+    risk.push('Price is near 20D resistance. Upside can stall without volume expansion.');
+  }
+  if(!risk.length){
+    risk.push('No immediate high-risk anomaly detected. Respect your stop and position size rules.');
+  }
+
+  if(plan){
+    planSteps.push(`Primary levels: entry ${num(plan.entry)}, stop ${num(plan.stop)}, target ${num(plan.target)}.`);
+    planSteps.push(`Expected return profile: ${plan.rr !== null ? `${num(plan.rr)}R` : 'R not available'}.`);
+    planSteps.push('Only execute if candle close confirms direction and volume stays at/above average.');
+    planSteps.push('If entry is missed, do not chase; wait for a controlled pullback into your level.');
+  }else{
+    planSteps.push('No planned levels available yet. Run analysis and wait for a qualified setup.');
+  }
+
+  const ageHours = (Date.now() - Number(yahoo.checkedAt || 0)) / 3600000;
+  let confidence = Number(yahoo.qualityScore || 0);
+  if(ticker.status === 'q') confidence += 5;
+  if(ticker.status === 'r') confidence -= 15;
+  if(ageHours > 24) confidence -= 8;
+  if(m.dayChangePct <= -4) confidence -= 12;
+  if(!Number.isFinite(volRatio) || volRatio < 0.7) confidence -= 6;
+  if(hasWarnings) confidence = Math.min(confidence, 65);
+  if(hasHardBlock) confidence = Math.min(confidence, 35);
+  confidence = Math.round(clamp(confidence, 5, 99));
+  const cBand = confidenceBand(confidence);
+
+  const breakdown = RULES.map(rule => {
+    const pass = Boolean(checks[rule.id]);
+    return {
+      id: rule.id,
+      label: rule.label,
+      pass,
+      reason: ruleReason(rule.id, pass, m)
+    };
+  });
+
+  return {
+    headline: yahoo.hardGateFailed
+      ? `AI Swing Insight: Rejected \u2014 hard gate failed. Diagnostic score: ${yahoo.qualityScore}/100 (not tradeable).`
+      : `AI Swing Insight: ${STATUS_LABEL[ticker.status]} setup with ${yahoo.qualityBand} quality (${yahoo.qualityScore}/100).`,
+    confidence,
+    confidenceLabel: cBand.label,
+    confidenceClass: cBand.cls,
+    actionLabel,
+    actionClass,
+    guardrails,
+    disclaimer,
+    recommendations: rec,
+    risks: risk,
+    plan: planSteps,
+    breakdown
+  };
+}
+
+function renderAnalysisView(ticker, yahoo, m){
+  const plan = getSelectedPlan(ticker);
+  const planProfile = getPlanProfile(ticker);
+  const canApplyPlan = Boolean(plan && ticker.status === 'q');
+  const insight = generateSwingInsights(ticker);
+  const gate = evaluatePreTradeRiskGate(ticker);
+  const scorecard = buildQualificationScorecard(ticker, yahoo, gate);
+  const rel = yahoo?.reliability;
+  const relAttempts = rel?.attempts || [];
+  const relGrade = reliabilityGrade(rel);
+  return `
+    <section class="duo">
+      <article class="panel">
+        <div class="panel-h"><h2>Yahoo Metrics</h2><span class="hint">Professional auto-check</span></div>
+        <div class="panel-b">
+          ${yahoo ? `
+            <div class="rr-grid">
+              <div class="metric"><div class="m-l">Price</div><div class="m-v mono">${num(m.price)}</div></div>
+              <div class="metric"><div class="m-l">50D Avg</div><div class="m-v mono">${num(m.sma50)}</div></div>
+              <div class="metric"><div class="m-l">200D Avg</div><div class="m-v mono">${num(m.sma200)}</div></div>
+              <div class="metric"><div class="m-l">Day %</div><div class="m-v mono">${pct(m.dayChangePct)}</div></div>
+              <div class="metric"><div class="m-l">1M %</div><div class="m-v mono">${pct(m.monthReturnPct)}</div></div>
+              <div class="metric"><div class="m-l">Volume Ratio</div><div class="m-v mono">${num((m.volume / m.avgVolume3m) * 100, 0)}%</div></div>
+              <div class="metric"><div class="m-l">${yahoo.hardGateFailed ? 'Diag. Score' : 'Trade Quality'}</div><div class="m-v mono">${esc(String(yahoo.qualityScore))}/100${yahoo.hardGateFailed ? ' (blocked)' : ''}</div></div>
+              <div class="metric"><div class="m-l">Quality Band</div><div class="m-v mono">${esc(yahoo.qualityBand)}</div></div>
+              <div class="metric wide"><div class="m-l">Exchange / Currency</div><div class="m-v mono">${esc(yahoo.exchange)} / ${esc(yahoo.currency)}</div></div>
+            </div>
+            <div class="th-meta mono">Checked ${esc(formatDateTime(new Date(yahoo.checkedAt)))}</div>
+          ` : '<div class="empty-sm">No Yahoo analysis yet.</div>'}
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-h"><h2>Qualification Rules</h2><span class="hint">7-9 pass = Qualified for longs | 0-3 pass = Rejected | Upward structure required</span></div>
+        <div class="panel-b">
+          <div class="rule-list">
+            ${renderRuleRows(yahoo)}
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Qualification Snapshot</h2><span class="hint">Fast summary of qualification state and blockers</span></div>
+      <div class="panel-b">
+        ${renderQualificationSnapshot(ticker, yahoo, gate, relGrade)}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Explainable Qualification Scorecard</h2><span class="hint">Shows how each rule contributes to score and qualification status</span></div>
+      <div class="panel-b">
+        ${renderQualificationScorecard(scorecard)}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Dashboard KPIs</h2><span class="hint">Win-rate, expectancy, conversion, and alert quality tracking</span></div>
+      <div class="panel-b">
+        ${renderDashboardKpis()}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Trade Outcome Log</h2><span class="hint">Capture setup type and post-trade outcome for KPI reporting</span></div>
+      <div class="panel-b">
+        ${renderTradeOutcomeLog(ticker)}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Pre-Trade Risk Gate</h2><span class="hint">Hard risk controls before execution</span></div>
+      <div class="panel-b">
+        <div class="gate-head">
+          <span class="rel-grade ${gate.allowed ? 'rel-green' : 'rel-red'}">${gate.allowed ? 'Allowed' : 'Blocked'}</span>
+          <span class="gate-summary">${gate.allowed ? 'All gate checks passed.' : `${gate.failedCount} gate check(s) failed. Fix before execution.`}</span>
+        </div>
+        <div class="gate-metrics">
+          <div class="metric"><div class="m-l">Projected Open Risk</div><div class="m-v mono">${Number.isFinite(gate.projectedOpenRiskPct) ? `${num(gate.projectedOpenRiskPct)}%` : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Liquidity Ratio</div><div class="m-v mono">${Number.isFinite(gate.liqRatioPct) ? `${num(gate.liqRatioPct, 0)}%` : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Reliability Score</div><div class="m-v mono">${num(gate.relScore, 0)}</div></div>
+          <div class="metric"><div class="m-l">Correlated Count</div><div class="m-v mono">${esc(String(gate.correlatedCount))}</div></div>
+        </div>
+        <div class="gate-checks">
+          ${renderGateChecks(gate)}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Planned Trade Levels</h2><span class="hint">Auto-generated for qualified setups</span></div>
+      <div class="panel-b">
+        ${plan ? `
+          <div class="plan-toggle" role="group" aria-label="Plan profile">
+            <button type="button" class="btn btn-sm ${planProfile === 'conservative' ? 'btn-primary' : ''}" data-plan-profile="conservative">Conservative</button>
+            <button type="button" class="btn btn-sm ${planProfile === 'aggressive' ? 'btn-primary' : ''}" data-plan-profile="aggressive">Aggressive</button>
+          </div>
+          <div class="rr-grid">
+            <div class="metric"><div class="m-l">Planned Entry</div><div class="m-v mono">${num(plan.entry)}</div></div>
+            <div class="metric"><div class="m-l">Logical Stop</div><div class="m-v mono">${num(plan.stop)}</div></div>
+            <div class="metric"><div class="m-l">Target</div><div class="m-v mono">${num(plan.target)}</div></div>
+            <div class="metric"><div class="m-l">Support (20D)</div><div class="m-v mono">${num(plan.support)}</div></div>
+            <div class="metric"><div class="m-l">Resistance (20D)</div><div class="m-v mono">${num(plan.resistance)}</div></div>
+            <div class="metric"><div class="m-l">Expected R</div><div class="m-v mono">${plan.rr !== null ? `${num(plan.rr)}R` : 'N/A'}</div></div>
+          </div>
+          <div class="rr-note">${planProfile === 'conservative' ? 'Conservative profile: wider stop and closer target.' : 'Aggressive profile: tighter stop and wider target.'} Validate against structure before execution.</div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn" id="btnApplyPlan" ${canApplyPlan ? '' : 'disabled'}>Apply To Risk/Reward Calculator</button>
+          </div>
+        ` : '<div class="empty-sm">Analyze a qualified ticker to generate planned entry, stop, and target.</div>'}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>Trading Notes</h2></div>
+      <div class="panel-b">${esc(ticker.notes || 'No notes yet.')}</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><h2>AI Swing Trading Insights</h2><span class="hint">Model-generated recommendations and planning</span></div>
+      <div class="panel-b">
+        <div class="insight-summary">${esc(insight.headline)}</div>
+        <div class="insight-confidence">
+          <span class="conf-chip ${esc(insight.confidenceClass)}">Confidence ${esc(String(insight.confidence))}/100</span>
+          <span class="chip neutral">${esc(insight.confidenceLabel)} conviction</span>
+        </div>
+        ${renderInsightGuardrails(insight)}
+        <div class="insight-grid">
+          <article class="insight-card">
+            <h3>Recommendations</h3>
+            ${renderInsightList(insight.recommendations, 'No recommendation yet.')}
+          </article>
+          <article class="insight-card">
+            <h3>Risk Advice</h3>
+            ${renderInsightList(insight.risks, 'No risk note yet.')}
+          </article>
+          <article class="insight-card">
+            <h3>Execution Plan</h3>
+            ${renderInsightList(insight.plan, 'No plan generated yet.')}
+          </article>
+        </div>
+        ${renderInsightBreakdown(insight)}
+      </div>
+    </section>
+  `;
+}
+
+function renderRiskRewardView(ticker){
+  const rr = ensureRiskPlan(ticker);
+  const calc = computeRiskReward(rr);
+  return `
+    <section class="panel">
+      <div class="panel-h"><h2>Risk/Reward Calculator</h2><span class="hint">Long setup position sizing</span></div>
+      <div class="panel-b">
+        <div class="rr-form">
+          <div class="f-cell">
+            <label class="f-l" for="rrAccount">Account Size</label>
+            <input id="rrAccount" type="number" min="0" step="100" data-rr-field="accountSize" value="${esc(String(rr.accountSize))}">
+          </div>
+          <div class="f-cell">
+            <label class="f-l" for="rrRiskPct">Risk %</label>
+            <input id="rrRiskPct" type="number" min="0.1" step="0.1" data-rr-field="riskPct" value="${esc(String(rr.riskPct))}">
+          </div>
+          <div class="f-cell">
+            <label class="f-l" for="rrEntry">Entry</label>
+            <input id="rrEntry" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-rr-field="entry" value="${esc(String(rr.entry))}" placeholder="e.g. 155.92">
+          </div>
+          <div class="f-cell">
+            <label class="f-l" for="rrStop">Stop</label>
+            <input id="rrStop" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-rr-field="stop" value="${esc(String(rr.stop))}" placeholder="e.g. 149.80">
+          </div>
+          <div class="f-cell">
+            <label class="f-l" for="rrTarget">Target</label>
+            <input id="rrTarget" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-rr-field="target" value="${esc(String(rr.target))}" placeholder="e.g. 170.00">
+          </div>
+        </div>
+        <div class="rr-grid">
+          <div class="metric"><div class="m-l">Risk Amount</div><div class="m-v mono" data-rr-out="riskAmount">${calc.valid ? money(calc.riskAmount) : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Stop Distance</div><div class="m-v mono" data-rr-out="stopDistance">${calc.valid ? num(calc.stopDistance) : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Shares</div><div class="m-v mono" data-rr-out="shares">${calc.valid ? esc(String(calc.shares)) : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Position Value</div><div class="m-v mono" data-rr-out="positionValue">${calc.valid ? money(calc.positionValue) : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Total Reward</div><div class="m-v mono" data-rr-out="totalReward">${calc.valid ? money(calc.totalReward) : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">R Multiple</div><div class="m-v mono" data-rr-out="rrMultiple">${calc.valid ? `${num(calc.rrMultiple)}R` : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Capital Use</div><div class="m-v mono" data-rr-out="capitalUsagePct">${calc.valid ? pct(calc.capitalUsagePct) : 'N/A'}</div></div>
+          <div class="metric"><div class="m-l">Total Risk</div><div class="m-v mono" data-rr-out="totalRisk">${calc.valid ? money(calc.totalRisk) : 'N/A'}</div></div>
+        </div>
+        <div class="rr-note" data-rr-out="note">${esc(calc.valid ? 'Calculator updates instantly as you edit. Keep capital use and stop distance realistic for your swing plan.' : calc.message)}</div>
+      </div>
+    </section>
+  `;
+}
+
+function renderRuleRows(yahoo){
+  if(!yahoo) return '<div class="empty-sm">Run Yahoo analysis to evaluate this ticker.</div>';
+  return RULES.map(rule => {
+    const ok = Boolean(yahoo.checks?.[rule.id]);
+    const critical = rule.id === 'notVolatileDrop';
+    const reason = ruleReason(rule.id, ok, yahoo.metrics);
+    return `
+      <div class="rule-row ${ok ? 'pass' : 'fail'}">
+        <span class="rule-pill ${ok ? 'pass' : 'fail'}">${ok ? 'Pass' : 'Fail'}</span>
+        <div class="rule-main">
+          <span class="rule-name">${esc(rule.label)}</span>
+          <span class="rule-sub">${esc(reason)}</span>
+        </div>
+        <span class="rule-tag ${critical ? 'critical' : ''}">${critical ? 'Risk Guard' : 'Rule'}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderDetail(){
+  const ticker = state.watchlist.find(t => t.symbol === state.selected);
+  if(!ticker){
+    el.detail.innerHTML = '<section class="panel"><div class="panel-b">Select a ticker from the watchlist.</div></section>';
+    return;
+  }
+
+  const statusClass = STATUS_CLASS[ticker.status] || 'neutral';
+  const yahoo = ticker.yahoo;
+  const m = yahoo?.metrics;
+  const rejectedReason = getRejectedReason(ticker);
+
+  el.detail.innerHTML = `
+    <section class="panel">
+      <div class="t-head">
+        <div class="th-id">
+          <div>
+            <div class="th-sym">${esc(ticker.symbol)}</div>
+            <div class="th-co">${esc(ticker.company || 'No company name')}</div>
+            <div class="th-meta mono">Last updated ${esc(formatDateTime(new Date(ticker.updatedAt)))}</div>
+          </div>
+        </div>
+        <div class="th-badges">
+          <span class="chip ${statusClass}"><i></i>${esc(STATUS_LABEL[ticker.status])}</span>
+          <span class="chip neutral">${esc(ticker.trend)}</span>
+          <span class="chip info">${esc(ticker.horizon)}</span>
+          ${yahoo ? `<span class="chip neutral">${esc(yahoo.provider)} ${esc(yahoo.score)}</span>` : ''}
+          ${yahoo ? (yahoo.hardGateFailed
+            ? `<span class="chip critical">TQS N/A \u2014 gate blocked</span>`
+            : `<span class="chip info">TQS ${esc(String(yahoo.qualityScore))}/100 ${esc(yahoo.qualityBand)}</span>`) : ''}
+          ${rejectedReason ? `<span class="chip critical">${esc(rejectedReason)}</span>` : ''}
+        </div>
+        <div class="th-score">
+          <button type="button" class="btn" id="btnAnalyzeOne" ${state.analyzing ? 'disabled' : ''}>Analyze With Yahoo</button>
+          <a class="btn" href="https://finance.yahoo.com/quote/${encodeURIComponent(ticker.symbol)}" target="_blank" rel="noopener noreferrer">Open Yahoo Page</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-tabs" aria-label="Detail views">
+      <button type="button" class="detail-tab" data-detail-tab="analysis" aria-pressed="${state.detailTab === 'analysis'}">Analysis</button>
+      <button type="button" class="detail-tab" data-detail-tab="risk" aria-pressed="${state.detailTab === 'risk'}">Risk/Reward Calculator</button>
+    </section>
+
+    ${state.detailTab === 'risk' ? renderRiskRewardView(ticker) : renderAnalysisView(ticker, yahoo, m)}
+  `;
+
+  const analyzeBtn = $('btnAnalyzeOne');
+  if(analyzeBtn){
+    analyzeBtn.addEventListener('click', async () => {
+      await analyzeOneSelected();
+    });
+  }
+
+  const applyPlanBtn = $('btnApplyPlan');
+  if(applyPlanBtn){
+    applyPlanBtn.addEventListener('click', () => {
+      applyPlanToRiskCalculator();
+    });
+  }
+}
+
+function renderStatusbar(){
+  const ticker = state.watchlist.find(t => t.symbol === state.selected);
+  if(!ticker){
+    el.statusbar.innerHTML = '<span>Ready</span><span class="vsep" aria-hidden="true"></span><span>Add or select a ticker</span>';
+    return;
+  }
+  const score = ticker.yahoo?.score || 'N/A';
+  const tqs = typeof ticker.yahoo?.qualityScore === 'number' ? `${ticker.yahoo.qualityScore}/100` : 'N/A';
+  const source = ticker.yahoo?.reliability?.sourceLabel || state.reliability.lastSourceLabel || 'N/A';
+  const fetched = ticker.yahoo?.reliability?.fetchedAt || state.reliability.lastSuccessAt;
+  const rel = reliabilityGrade(ticker.yahoo?.reliability);
+  const gate = evaluatePreTradeRiskGate(ticker);
+  el.statusbar.innerHTML = `
+    <span class="sb-sym">${esc(ticker.symbol)}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span>${esc(STATUS_LABEL[ticker.status])}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span>Score ${esc(score)}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span>TQS ${esc(tqs)}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span>${esc(source)}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span>${esc(ageText(fetched))}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span class="rel-grade ${esc(rel.cls)}">${esc(rel.label)}</span>
+    <span class="vsep" aria-hidden="true"></span>
+    <span class="rel-grade ${gate.allowed ? 'rel-green' : 'rel-red'}">${gate.allowed ? 'Gate OK' : 'Gate Blocked'}</span>
+    <span class="sb-right">${esc(formatDateTime(new Date(ticker.updatedAt)))}</span>
+  `;
+}
+
+function renderAll(){
+  renderWatchlist();
+  renderDetail();
+  renderStatusbar();
+  saveAppState();
+}
+
+function demoTickers(){
+  const now = Date.now();
+  return [
+    { symbol: 'PLTR', company: 'Palantir Technologies', status: 'p', trend: 'neutral', horizon: '2-3 weeks', notes: 'Run Yahoo analysis to validate setup.', updatedAt: now - 12 * 60000, kpi: defaultKpiLog(), lifecycle: defaultLifecycle() },
+    { symbol: 'AMD', company: 'Advanced Micro Devices', status: 'p', trend: 'neutral', horizon: '1-2 weeks', notes: '', updatedAt: now - 33 * 60000, kpi: defaultKpiLog(), lifecycle: defaultLifecycle() },
+    { symbol: 'TSLA', company: 'Tesla', status: 'p', trend: 'neutral', horizon: '1 week', notes: '', updatedAt: now - 95 * 60000, kpi: defaultKpiLog(), lifecycle: defaultLifecycle() }
+  ];
+}
+
+function selectTicker(symbol){
+  state.selected = symbol;
+  state.detailTab = 'analysis';
+  renderAll();
+}
+
+function resetDemo(){
+  state.watchlist = demoTickers();
+  state.selected = state.watchlist[0]?.symbol || null;
+  state.filter = 'all';
+  syncFilterButtons();
+  renderAll();
+  showToast('Demo data reset');
+}
+
+function exportJSON(){
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    theme: state.theme,
+    filter: state.filter,
+    selected: state.selected,
+    watchlist: state.watchlist
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'smc-equity-checklist-export.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('JSON exported');
+}
+
+function addTickerFromDialog(){
+  const symbol = normalizeSymbol(el.newSymbol.value || '');
+  const company = (el.newCompany.value || '').trim();
+  if(!symbol){
+    showToast('Enter a valid ticker symbol (letters/numbers)');
+    return;
+  }
+
+  const exists = state.watchlist.some(t => t.symbol === symbol);
+  if(exists){
+    showToast('Ticker already exists');
+    return;
+  }
+
+  const item = {
+    symbol,
+    company,
+    status: 'p',
+    trend: 'neutral',
+    horizon: '2-3 weeks',
+    notes: '',
+    updatedAt: Date.now(),
+    yahoo: null,
+    rr: defaultRiskPlan(),
+    plan: null,
+    planProfiles: null,
+    planProfile: 'conservative',
+    kpi: defaultKpiLog(),
+    lifecycle: defaultLifecycle()
+  };
+  state.watchlist.unshift(item);
+  state.selected = symbol;
+  renderAll();
+  showToast(`Added ${symbol}`);
+}
+
+function deleteTicker(symbol){
+  const idx = state.watchlist.findIndex(t => t.symbol === symbol);
+  if(idx < 0) return;
+  state.watchlist.splice(idx, 1);
+
+  if(state.selected === symbol){
+    state.selected = state.watchlist[0]?.symbol || null;
+  }
+
+  renderAll();
+  showToast(`Deleted ${symbol}`);
+}
+
+async function analyzeOneSelected(){
+  const ticker = state.watchlist.find(t => t.symbol === state.selected);
+  if(!ticker) return;
+  state.analyzing = true;
+  renderAll();
+  try{
+    await analyzeTicker(ticker);
+    showToast(`${ticker.symbol}: ${STATUS_LABEL[ticker.status]}`);
+  }catch(err){
+    const reason = err?.message || 'Unknown error';
+    showToast(`Analysis failed for ${ticker.symbol}: ${reason}`);
+    ticker.notes = `Yahoo analysis failed: ${reason}`;
+  }finally{
+    state.analyzing = false;
+    renderAll();
+  }
+}
+
+function applyPlanToRiskCalculator(){
+  const ticker = state.watchlist.find(t => t.symbol === state.selected);
+  if(!ticker) return;
+  const plan = getSelectedPlan(ticker);
+  if(ticker.status !== 'q' || !plan){
+    showToast('Plan is available only for qualified tickers');
+    return;
+  }
+
+  const rr = ensureRiskPlan(ticker);
+  rr.entry = String(plan.entry);
+  rr.stop = String(plan.stop);
+  rr.target = String(plan.target);
+  state.detailTab = 'risk';
+  renderDetail();
+  updateRiskRewardPreview();
+  showToast('Planned levels applied to calculator');
+}
+
+async function analyzeAllTickers(){
+  if(state.analyzing || !state.watchlist.length) return;
+  state.analyzing = true;
+  el.btnAnalyzeAll.disabled = true;
+  showToast('Running Yahoo scan for watchlist...');
+
+  for(const ticker of state.watchlist){
+    try{
+      await analyzeTicker(ticker);
+    }catch(err){
+      const reason = err?.message || 'Unknown error';
+      ticker.notes = `Yahoo analysis failed: ${reason}`;
+      ticker.status = 'p';
+      ticker.updatedAt = Date.now();
+    }
+    renderAll();
+  }
+
+  state.analyzing = false;
+  el.btnAnalyzeAll.disabled = false;
+  renderAll();
+  showToast('Yahoo scan complete');
+}
+
+function bindEvents(){
+  el.themeToggle.addEventListener('click', () => {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.f-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.filter = btn.dataset.filter || 'all';
+      syncFilterButtons();
+      renderWatchlist();
+      renderStatusbar();
+      saveAppState();
+    });
+  });
+
+  el.watchlist.addEventListener('click', ev => {
+    const delBtn = ev.target.closest('[data-action="delete"]');
+    if(delBtn){
+      ev.preventDefault();
+      ev.stopPropagation();
+      const symbol = delBtn.dataset.symbol;
+      if(symbol) deleteTicker(symbol);
+      return;
+    }
+
+    const target = ev.target.closest('.t-card');
+    if(!target) return;
+    selectTicker(target.dataset.symbol);
+  });
+
+  el.detail.addEventListener('click', ev => {
+    const profileBtn = ev.target.closest('[data-plan-profile]');
+    if(profileBtn){
+      const ticker = state.watchlist.find(t => t.symbol === state.selected);
+      if(!ticker || !ticker.planProfiles) return;
+      const profile = profileBtn.dataset.planProfile;
+      if(profile === 'conservative' || profile === 'aggressive'){
+        ticker.planProfile = profile;
+        ticker.plan = getSelectedPlan(ticker);
+        renderDetail();
+        saveAppState();
+      }
+      return;
+    }
+
+    const tabBtn = ev.target.closest('[data-detail-tab]');
+    if(tabBtn){
+      state.detailTab = tabBtn.dataset.detailTab;
+      renderDetail();
+      if(state.detailTab === 'risk') updateRiskRewardPreview();
+      saveAppState();
+      return;
+    }
+  });
+
+  el.detail.addEventListener('input', ev => {
+    const field = ev.target?.dataset?.rrField;
+    if(!field) return;
+    const ticker = state.watchlist.find(t => t.symbol === state.selected);
+    if(!ticker) return;
+    const rr = ensureRiskPlan(ticker);
+    rr[field] = ev.target.value;
+    updateRiskRewardPreview();
+  });
+
+  el.detail.addEventListener('change', ev => {
+    const field = ev.target?.dataset?.kpiField;
+    if(!field) return;
+    const ticker = state.watchlist.find(t => t.symbol === state.selected);
+    if(!ticker) return;
+    const log = ensureKpiLog(ticker);
+
+    if(field === 'alertHitQuality'){
+      const n = Number(ev.target.value);
+      log[field] = Number.isFinite(n) ? String(clamp(n, 1, 5)) : '';
+      ev.target.value = log[field];
+    }else if(field === 'realizedR'){
+      log[field] = String(ev.target.value || '').trim();
+      ev.target.value = log[field];
+    }else if(field === 'setupType'){
+      log[field] = String(ev.target.value || 'continuation');
+    }else if(field === 'outcome'){
+      log[field] = ['open', 'win', 'loss', 'breakeven'].includes(ev.target.value) ? ev.target.value : 'open';
+    }
+
+    log.reviewedAt = Date.now();
+    renderDetail();
+    renderStatusbar();
+    saveAppState();
+  });
+
+  $('btnAdd').addEventListener('click', () => {
+    el.newSymbol.value = '';
+    el.newCompany.value = '';
+    el.addDialog.showModal();
+    window.setTimeout(() => el.newSymbol.focus(), 0);
+  });
+
+  el.addDialog.addEventListener('close', () => {
+    if(el.addDialog.returnValue === 'ok') addTickerFromDialog();
+  });
+
+  $('btnReset').addEventListener('click', resetDemo);
+  $('btnExport').addEventListener('click', exportJSON);
+  el.btnAnalyzeAll.addEventListener('click', analyzeAllTickers);
+}
+
+function init(){
+  setDate();
+  bindEvents();
+
+  const restored = loadAppState();
+  applyTheme(state.theme);
+  syncFilterButtons();
+  if(restored){
+    renderAll();
+  }else{
+    resetDemo();
+  }
+
+  window.setInterval(setDate, 30000);
+}
+
+init();
+</script>
+</body>
+</html>
