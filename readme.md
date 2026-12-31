@@ -31,6 +31,14 @@ No server or third-party account is required.
 
 ## Getting Started
 
+### Quick launch on Windows
+
+Run `Launch-SMC-Checklist.bat`, or use the **SMC Pre-Trade Checklist** shortcut created on the Windows Desktop.
+
+The launcher opens `SMC Equity Checklist.html` in the default browser.
+
+### Manual launch
+
 1. Open `SMC Equity Checklist.html` in a modern browser.
 2. Add a ticker with **+ Add Ticker**.
 3. Select the ticker in the watchlist.
