@@ -308,6 +308,19 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
 .qual-snap .metric.snap-bad{border-color:var(--down-line);background:linear-gradient(135deg,var(--down-bg),var(--bg1) 55%)}
 .qual-snap .metric.snap-pass::before{background:var(--up)}
 .qual-snap .metric.snap-blocked::before{background:var(--down)}
+.yahoo-metrics .metric{position:relative;overflow:hidden}
+.yahoo-metrics .metric::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line-soft)}
+.yahoo-metrics .metric.yahoo-good{border-color:var(--up-line);background:linear-gradient(135deg,var(--up-bg),var(--bg1) 65%)}
+.yahoo-metrics .metric.yahoo-good::before{background:var(--up)}
+.yahoo-metrics .metric.yahoo-warn{border-color:var(--warn-line);background:linear-gradient(135deg,var(--warn-bg),var(--bg1) 65%)}
+.yahoo-metrics .metric.yahoo-warn::before{background:var(--warn)}
+.yahoo-metrics .metric.yahoo-bad{border-color:var(--down-line);background:linear-gradient(135deg,var(--down-bg),var(--bg1) 65%)}
+.yahoo-metrics .metric.yahoo-bad::before{background:var(--down)}
+.yahoo-metrics .metric.yahoo-neutral{border-color:var(--line)}
+.yahoo-metrics .m-v.yahoo-good{color:var(--up)}
+.yahoo-metrics .m-v.yahoo-warn{color:var(--warn)}
+.yahoo-metrics .m-v.yahoo-bad{color:var(--down)}
+.yahoo-metrics .m-v.yahoo-neutral{color:var(--dim)}
 .qual-note{margin-top:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg1);font-size:12px;color:var(--dim)}
 .qual-note.bad{border-left:3px solid var(--down-line)}
 .qual-note.good{border-left:3px solid var(--up-line)}
@@ -2094,22 +2107,34 @@ function renderAnalysisView(ticker, yahoo, m){
   const rel = yahoo?.reliability;
   const relAttempts = rel?.attempts || [];
   const relGrade = reliabilityGrade(rel);
+  const fiftyDayClass = yahoo && Number.isFinite(m.sma50) ? (m.price >= m.sma50 ? 'yahoo-good' : 'yahoo-bad') : 'yahoo-neutral';
+  const twoHundredDayClass = yahoo && Number.isFinite(m.sma200) ? (m.price >= m.sma200 ? 'yahoo-good' : 'yahoo-bad') : 'yahoo-neutral';
+  const dayClass = yahoo && Number.isFinite(m.dayChangePct) ? (m.dayChangePct > 0 ? 'yahoo-good' : (m.dayChangePct < 0 ? 'yahoo-bad' : 'yahoo-neutral')) : 'yahoo-neutral';
+  const monthClass = yahoo && Number.isFinite(m.monthReturnPct) ? (m.monthReturnPct > 0 ? 'yahoo-good' : (m.monthReturnPct < 0 ? 'yahoo-bad' : 'yahoo-neutral')) : 'yahoo-neutral';
+  const volumeRatio = yahoo && m.avgVolume3m > 0 ? (m.volume / m.avgVolume3m) * 100 : NaN;
+  const volumeClass = yahoo && Number.isFinite(volumeRatio) ? (volumeRatio >= 70 ? 'yahoo-good' : (volumeRatio >= 50 ? 'yahoo-warn' : 'yahoo-bad')) : 'yahoo-neutral';
+  const qualityClass = yahoo
+    ? (yahoo.hardGateFailed ? 'yahoo-bad' : (yahoo.qualityScore >= 70 ? 'yahoo-good' : (yahoo.qualityScore >= 55 ? 'yahoo-warn' : 'yahoo-bad')))
+    : 'yahoo-neutral';
+  const bandClass = yahoo
+    ? (yahoo.hardGateFailed || yahoo.qualityBand === 'Weak' ? 'yahoo-bad' : (yahoo.qualityBand === 'Moderate' ? 'yahoo-warn' : 'yahoo-good'))
+    : 'yahoo-neutral';
   return `
     <section class="duo">
       <article class="panel">
         <div class="panel-h"><h2>Yahoo Metrics</h2><span class="hint">Professional auto-check</span></div>
         <div class="panel-b">
           ${yahoo ? `
-            <div class="rr-grid">
-              <div class="metric"><div class="m-l">Price</div><div class="m-v mono">${num(m.price)}</div></div>
-              <div class="metric"><div class="m-l">50D Avg</div><div class="m-v mono">${num(m.sma50)}</div></div>
-              <div class="metric"><div class="m-l">200D Avg</div><div class="m-v mono">${num(m.sma200)}</div></div>
-              <div class="metric"><div class="m-l">Day %</div><div class="m-v mono">${pct(m.dayChangePct)}</div></div>
-              <div class="metric"><div class="m-l">1M %</div><div class="m-v mono">${pct(m.monthReturnPct)}</div></div>
-              <div class="metric"><div class="m-l">Volume Ratio</div><div class="m-v mono">${num((m.volume / m.avgVolume3m) * 100, 0)}%</div></div>
-              <div class="metric"><div class="m-l">${yahoo.hardGateFailed ? 'Diag. Score' : 'Trade Quality'}</div><div class="m-v mono">${esc(String(yahoo.qualityScore))}/100${yahoo.hardGateFailed ? ' (blocked)' : ''}</div></div>
-              <div class="metric"><div class="m-l">Quality Band</div><div class="m-v mono">${esc(yahoo.qualityBand)}</div></div>
-              <div class="metric wide"><div class="m-l">Exchange / Currency</div><div class="m-v mono">${esc(yahoo.exchange)} / ${esc(yahoo.currency)}</div></div>
+            <div class="rr-grid yahoo-metrics">
+              <div class="metric yahoo-neutral"><div class="m-l">Price</div><div class="m-v mono yahoo-neutral">${num(m.price)}</div></div>
+              <div class="metric ${fiftyDayClass}"><div class="m-l">50D Avg</div><div class="m-v mono ${fiftyDayClass}">${num(m.sma50)}</div></div>
+              <div class="metric ${twoHundredDayClass}"><div class="m-l">200D Avg</div><div class="m-v mono ${twoHundredDayClass}">${num(m.sma200)}</div></div>
+              <div class="metric ${dayClass}"><div class="m-l">Day %</div><div class="m-v mono ${dayClass}">${pct(m.dayChangePct)}</div></div>
+              <div class="metric ${monthClass}"><div class="m-l">1M %</div><div class="m-v mono ${monthClass}">${pct(m.monthReturnPct)}</div></div>
+              <div class="metric ${volumeClass}"><div class="m-l">Volume Ratio</div><div class="m-v mono ${volumeClass}">${Number.isFinite(volumeRatio) ? `${num(volumeRatio, 0)}%` : 'N/A'}</div></div>
+              <div class="metric ${qualityClass}"><div class="m-l">${yahoo.hardGateFailed ? 'Diag. Score' : 'Trade Quality'}</div><div class="m-v mono ${qualityClass}">${esc(String(yahoo.qualityScore))}/100${yahoo.hardGateFailed ? ' (blocked)' : ''}</div></div>
+              <div class="metric ${bandClass}"><div class="m-l">Quality Band</div><div class="m-v mono ${bandClass}">${esc(yahoo.qualityBand)}</div></div>
+              <div class="metric wide yahoo-neutral"><div class="m-l">Exchange / Currency</div><div class="m-v mono yahoo-neutral">${esc(yahoo.exchange)} / ${esc(yahoo.currency)}</div></div>
             </div>
             <div class="th-meta mono">Checked ${esc(formatDateTime(new Date(yahoo.checkedAt)))}</div>
           ` : '<div class="empty-sm">No Yahoo analysis yet.</div>'}
