@@ -1688,6 +1688,7 @@ function computeDashboardKpis(){
   let closedTrades = 0;
   let wins = 0;
   let losses = 0;
+  let breakevens = 0;
   let rejectedHits = 0;
   let rejectedToQualified = 0;
 
@@ -1708,6 +1709,7 @@ function computeDashboardKpis(){
     closedTrades += 1;
     if(kpi.outcome === 'win') wins += 1;
     if(kpi.outcome === 'loss') losses += 1;
+    if(kpi.outcome === 'breakeven') breakevens += 1;
 
     const r = Number(kpi.realizedR);
     if(Number.isFinite(r)){
@@ -1731,7 +1733,8 @@ function computeDashboardKpis(){
   }
 
   const avg = arr => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length) : NaN;
-  const winRate = (wins + losses) > 0 ? (wins / (wins + losses)) * 100 : NaN;
+  const outcomeSamples = wins + losses + breakevens;
+  const winRate = outcomeSamples > 0 ? (wins / outcomeSamples) * 100 : NaN;
   const avgR = avg(allR);
   const avgWinR = avg(winR);
   const avgLossR = avg(lossR);
@@ -1742,7 +1745,8 @@ function computeDashboardKpis(){
   const alertQuality = avg(alertScores);
 
   const setupRows = Array.from(bySetup.values()).map(row => {
-    const rowWinRate = (row.wins + row.losses) > 0 ? (row.wins / (row.wins + row.losses)) * 100 : NaN;
+    const rowOutcomeSamples = row.trades;
+    const rowWinRate = rowOutcomeSamples > 0 ? (row.wins / rowOutcomeSamples) * 100 : NaN;
     const rowAvgR = avg(row.rList);
     const rowAvgWinR = avg(row.winRList);
     const rowAvgLossR = avg(row.lossRList);
@@ -1764,6 +1768,7 @@ function computeDashboardKpis(){
     closedTrades,
     wins,
     losses,
+    breakevens,
     winRate,
     avgR,
     expectancy,
@@ -1806,23 +1811,34 @@ function renderKpiRows(rows){
   `;
 }
 
-function renderDashboardKpis(){
-  const kpi = computeDashboardKpis();
+function renderDashboardKpiCards(kpi){
   const qualityText = Number.isFinite(kpi.alertQuality)
     ? `${num(kpi.alertQuality, 2)}/5`
     : 'N/A';
 
   return `
-    <div class="kpi-top">
-      <div class="metric"><div class="m-l">Win Rate</div><div class="m-v mono">${Number.isFinite(kpi.winRate) ? `${num(kpi.winRate, 1)}%` : 'N/A'}</div></div>
-      <div class="metric"><div class="m-l">Average R</div><div class="m-v mono">${Number.isFinite(kpi.avgR) ? `${num(kpi.avgR, 2)}R` : 'N/A'}</div></div>
-      <div class="metric"><div class="m-l">Expectancy</div><div class="m-v mono">${Number.isFinite(kpi.expectancy) ? `${num(kpi.expectancy, 2)}R` : 'N/A'}</div></div>
-      <div class="metric"><div class="m-l">Rejected to Qualified</div><div class="m-v mono">${Number.isFinite(kpi.conversionRate) ? `${num(kpi.conversionRate, 1)}%` : 'N/A'}</div></div>
-      <div class="metric"><div class="m-l">Alert Hit Quality</div><div class="m-v mono">${qualityText}</div></div>
-    </div>
+    <div class="metric"><div class="m-l">Win Rate</div><div class="m-v mono">${Number.isFinite(kpi.winRate) ? `${num(kpi.winRate, 1)}%` : 'N/A'}${kpi.closedTrades > 0 ? '' : ' <small>(No closed trades)</small>'}</div></div>
+    <div class="metric"><div class="m-l">Average R</div><div class="m-v mono">${Number.isFinite(kpi.avgR) ? `${num(kpi.avgR, 2)}R` : 'N/A'}</div></div>
+    <div class="metric"><div class="m-l">Expectancy</div><div class="m-v mono">${Number.isFinite(kpi.expectancy) ? `${num(kpi.expectancy, 2)}R` : 'N/A'}</div></div>
+    <div class="metric"><div class="m-l">Rejected to Qualified</div><div class="m-v mono">${Number.isFinite(kpi.conversionRate) ? `${num(kpi.conversionRate, 1)}%` : 'N/A'}</div></div>
+    <div class="metric"><div class="m-l">Alert Hit Quality</div><div class="m-v mono">${qualityText}</div></div>
+  `;
+}
+
+function renderDashboardKpis(){
+  const kpi = computeDashboardKpis();
+
+  return `
+    <div class="kpi-top" id="dashboardKpiCards">${renderDashboardKpiCards(kpi)}</div>
     ${renderKpiRows(kpi.setupRows)}
     <div class="kpi-note">Samples: ${esc(String(kpi.closedTrades))} closed trades, ${esc(String(kpi.alertSamples))} alert-quality ratings. Rejected-to-qualified conversion: ${esc(String(kpi.rejectedToQualified))}/${esc(String(kpi.rejectedHits))} tracked transitions.</div>
   `;
+}
+
+function refreshDashboardKpiCards(){
+  const cards = $('dashboardKpiCards');
+  if(!cards) return;
+  cards.innerHTML = renderDashboardKpiCards(computeDashboardKpis());
 }
 
 function renderTradeOutcomeLog(ticker){
@@ -2591,12 +2607,29 @@ function bindEvents(){
 
   el.detail.addEventListener('input', ev => {
     const field = ev.target?.dataset?.rrField;
-    if(!field) return;
+    if(field){
+      const ticker = state.watchlist.find(t => t.symbol === state.selected);
+      if(!ticker) return;
+      const rr = ensureRiskPlan(ticker);
+      rr[field] = ev.target.value;
+      updateRiskRewardPreview();
+      return;
+    }
+
+    const kpiField = ev.target?.dataset?.kpiField;
+    if(!kpiField) return;
     const ticker = state.watchlist.find(t => t.symbol === state.selected);
     if(!ticker) return;
-    const rr = ensureRiskPlan(ticker);
-    rr[field] = ev.target.value;
-    updateRiskRewardPreview();
+    const log = ensureKpiLog(ticker);
+    if(kpiField === 'realizedR'){
+      log.realizedR = String(ev.target.value || '').trim();
+    }else if(kpiField === 'alertHitQuality'){
+      const n = Number(ev.target.value);
+      log.alertHitQuality = ev.target.value === '' ? '' : (Number.isFinite(n) ? String(clamp(n, 1, 5)) : '');
+    }
+    log.reviewedAt = Date.now();
+    refreshDashboardKpiCards();
+    saveAppState();
   });
 
   el.detail.addEventListener('change', ev => {
